@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { parseAmount } from "@/domain/circle";
 
+import { useMessages } from "./useMessages";
+
 interface Props {
   label: string;
   /** 0 は、まだ入れていない。 */
@@ -12,6 +14,7 @@ interface Props {
 
 /** 金額の欄。打つたびに伝える。数として読めない間は伝えない。 */
 export function AmountInput({ label, value, onChange }: Props) {
+  const t = useMessages();
   // 打っている間は、打ったまま出す。欄に入っただけでは変えない（変えると、全選択が外れて、打ち直しが後ろに付く）。
   const [text, setText] = useState<string | null>(null);
   return (
@@ -22,7 +25,7 @@ export function AmountInput({ label, value, onChange }: Props) {
         autoComplete="off"
         aria-label={label}
         aria-invalid={text !== null && parseAmount(text) === null}
-        placeholder="金額"
+        placeholder={t.amount.placeholder}
         value={text ?? (value === 0 ? "" : value.toLocaleString("ja-JP"))}
         onChange={(event) => {
           setText(event.target.value);
@@ -31,7 +34,7 @@ export function AmountInput({ label, value, onChange }: Props) {
         }}
         onBlur={() => setText(null)}
       />
-      円
+      {t.amount.unit}
     </span>
   );
 }

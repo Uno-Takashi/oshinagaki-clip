@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Placement } from "@/domain/circle";
 
 import { fromDraft, type PlacementDraft, toDraft } from "./placementDraft";
+import { useMessages } from "./useMessages";
 import { PlacementFields } from "./PlacementFields";
 
 export interface CircleFormValue {
@@ -41,6 +42,7 @@ export function CircleForm({
   onRemove,
 }: Props) {
   const id = useId();
+  const t = useMessages();
   const [value, setValue] = useState({ name, circleName, drafts, memo });
   const [showMissing, setShowMissing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -72,7 +74,7 @@ export function CircleForm({
       ))}
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-name`}>作者</Label>
+          <Label htmlFor={`${id}-name`}>{t.form.name}</Label>
           <Input
             id={`${id}-name`}
             value={value.name}
@@ -80,10 +82,10 @@ export function CircleForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-circle`}>サークル名</Label>
+          <Label htmlFor={`${id}-circle`}>{t.form.circleName}</Label>
           <Input
             id={`${id}-circle`}
-            placeholder="任意"
+            placeholder={t.form.optional}
             value={value.circleName}
             onChange={(event) => setValue({ ...value, circleName: event.target.value })}
           />
@@ -94,7 +96,7 @@ export function CircleForm({
         {value.drafts.map((draft, index) => (
           <PlacementFields
             key={draft.id}
-            title={`場所 ${index + 1}`}
+            title={t.form.place(index + 1)}
             draft={draft}
             showMissing={showMissing}
             onChange={change}
@@ -113,21 +115,21 @@ export function CircleForm({
           onClick={() => setValue({ ...value, drafts: [...value.drafts, toDraft({})] })}
         >
           <PlusIcon />
-          場所を増やす
+          {t.form.addPlace}
         </Button>
         {showMissing && value.drafts.some((draft) => fromDraft(draft) === null) && (
           <p role="alert" className="text-xs text-destructive">
-            日・ホール・ブロック・番号をすべて入れてください。
+            {t.form.missing}
           </p>
         )}
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-memo`}>メモ</Label>
+        <Label htmlFor={`${id}-memo`}>{t.form.memo}</Label>
         <Textarea
           id={`${id}-memo`}
           className="min-h-12"
-          placeholder="新刊セット など"
+          placeholder={t.form.memoPlaceholder}
           value={value.memo}
           onChange={(event) => setValue({ ...value, memo: event.target.value })}
         />
@@ -140,12 +142,12 @@ export function CircleForm({
             variant="destructive"
             size={confirming ? "default" : "icon"}
             className="ms-auto"
-            aria-label={confirming ? undefined : "リストから削除"}
-            title={confirming ? undefined : "リストから削除"}
+            aria-label={confirming ? undefined : t.form.remove}
+            title={confirming ? undefined : t.form.remove}
             onClick={() => (confirming ? onRemove() : setConfirming(true))}
             onBlur={() => setConfirming(false)}
           >
-            {confirming ? "本当に削除" : <Trash2Icon />}
+            {confirming ? t.form.confirmRemove : <Trash2Icon />}
           </Button>
         )}
       </div>

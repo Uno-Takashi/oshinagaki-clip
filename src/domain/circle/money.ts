@@ -7,18 +7,7 @@ export function parseAmount(text: string): number | null {
   return /^\d{1,6}$/.test(digits) ? Number(digits) : null;
 }
 
-/** 例: "1,500円" */
-export const yen = (amount: number): string => `${amount.toLocaleString("ja-JP")}円`;
-
-export const DENOMINATIONS = [
-  { value: 1000, label: "千円札" },
-  { value: 500, label: "500円玉" },
-  { value: 100, label: "100円玉" },
-  { value: 50, label: "50円玉" },
-  { value: 10, label: "10円玉" },
-  { value: 5, label: "5円玉" },
-  { value: 1, label: "1円玉" },
-] as const;
+export const DENOMINATIONS = [1000, 500, 100, 50, 10, 5, 1] as const;
 
 /** `DENOMINATIONS` と同じ順の枚数。 */
 export type Cash = number[];
@@ -28,7 +17,7 @@ export function cashFor(amounts: number[]): Cash {
   const counts = DENOMINATIONS.map(() => 0);
   for (const amount of amounts) {
     let rest = amount;
-    for (const [index, { value }] of DENOMINATIONS.entries()) {
+    for (const [index, value] of DENOMINATIONS.entries()) {
       counts[index] = (counts[index] ?? 0) + Math.floor(rest / value);
       rest %= value;
     }
@@ -40,7 +29,7 @@ export const sum = (amounts: number[]): number => amounts.reduce((total, n) => t
 
 /** 表に出す行。千円札・500円玉・100円玉はいつも、細かい硬貨は要るときだけ出す。 */
 export const cashRows = (cash: Cash) =>
-  DENOMINATIONS.map((denomination, index) => ({
-    ...denomination,
+  DENOMINATIONS.map((value, index) => ({
+    value,
     count: cash[index] ?? 0,
   })).filter(({ value, count }) => value >= 100 || count > 0);

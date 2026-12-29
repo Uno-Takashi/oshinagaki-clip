@@ -1,6 +1,6 @@
 /*
- * テーマトークンと Tailwind の設定。リストの画面（`:root`）と、X に差し込む Shadow DOM（`:host`）の両方から読む。
- * 配色は `.dark` で切り替える。リストは OS の設定に、X に差し込むものは X の背景色に合わせる（`theme.ts`）。
+ * テーマトークンと Tailwind の設定。リストの画面（`:root`）と、ページに差し込む Shadow DOM（`:host`）の両方から読む。
+ * 配色は `.dark` で切り替える。リストは設定（初めは OS）に、ページに差し込むものはページの背景色に合わせる（`theme.ts`）。
  */
 @import "tw-animate-css";
 @import "./shadcn.css";

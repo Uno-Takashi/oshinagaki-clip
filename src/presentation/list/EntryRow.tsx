@@ -4,8 +4,10 @@ import { AmountInput } from "@/components/AmountInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useMessages } from "@/components/useMessages";
 import {
   accountLabel,
+  boothLabel,
   type Entry,
   placementKey,
   placementLabel,
@@ -30,8 +32,9 @@ export function EntryRow({
   onEdit,
   onShowMenus,
 }: Props) {
+  const t = useMessages();
   const { name, circleName, handle, menus, memo, starred } = circle;
-  const { block, number, side, consigned, done } = placement;
+  const { consigned, done } = placement;
   const others = circle.placements.filter((p) => placementKey(p) !== placementKey(placement));
   const [menu] = menus;
   const thumbnail = menu?.images[0];
@@ -45,17 +48,15 @@ export function EntryRow({
       <Checkbox
         className="mt-1.5 size-5"
         checked={done}
-        aria-label={`${name}を回った`}
+        aria-label={t.screen.visited(name)}
         onCheckedChange={onDone}
       />
       <div className="flex min-w-0 flex-col gap-1">
         <p className="flex items-center gap-2">
           <span className="text-xl leading-7 font-bold tracking-wide tabular-nums group-data-[done=true]/row:text-muted-foreground group-data-[done=true]/row:line-through">
-            {block}
-            {String(number).padStart(2, "0")}
-            {side}
+            {boothLabel(placement)}
           </span>
-          {consigned && <Badge variant="secondary">委託</Badge>}
+          {consigned && <Badge variant="secondary">{t.consigned}</Badge>}
         </p>
         <a
           href={profileUrl(handle)}
@@ -70,7 +71,7 @@ export function EntryRow({
         {memo && <p className="text-sm whitespace-pre-wrap">{memo}</p>}
         {others.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            ほかに {others.map(placementLabel).join("、")}
+            {t.screen.others(t.list(others.map((p) => placementLabel(p, t))))}
           </p>
         )}
         <div className="-ms-1.5 flex items-center gap-0.5">
@@ -78,8 +79,8 @@ export function EntryRow({
             variant="ghost"
             size="icon-sm"
             aria-pressed={starred}
-            aria-label={`${name}を優先`}
-            title={starred ? "優先を外す" : "優先にする"}
+            aria-label={t.screen.star(name)}
+            title={starred ? t.screen.starOff : t.screen.starOn}
             onClick={() => onStar(!starred)}
           >
             <StarIcon className={starred ? "fill-primary text-primary" : "text-muted-foreground"} />
@@ -87,18 +88,14 @@ export function EntryRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`${name}を編集`}
-            title="編集"
+            aria-label={t.screen.editOf(name)}
+            title={t.screen.edit}
             onClick={onEdit}
           >
             <PencilIcon className="text-muted-foreground" />
           </Button>
           <span className="ms-auto">
-            <AmountInput
-              label={`${name}の金額（円）`}
-              value={placement.amount}
-              onChange={onAmount}
-            />
+            <AmountInput label={t.amount.of(name)} value={placement.amount} onChange={onAmount} />
           </span>
         </div>
       </div>
@@ -111,7 +108,7 @@ export function EntryRow({
           >
             <img
               src={thumbnail.replace("name=large", "name=small")}
-              alt={`${name}のお品書きを見る`}
+              alt={t.screen.showMenu(name)}
               loading="lazy"
               className="size-full object-cover object-top"
             />
@@ -119,7 +116,7 @@ export function EntryRow({
               <span className="absolute right-1 bottom-1 flex items-center gap-0.5 rounded-sm bg-black/75 px-1 text-xs text-white">
                 <ImagesIcon className="size-3" />
                 {imageCount}
-                <span className="sr-only">枚</span>
+                <span className="sr-only">{t.screen.images}</span>
               </span>
             )}
           </button>
@@ -130,7 +127,7 @@ export function EntryRow({
             target="_blank"
             rel="noreferrer"
           >
-            お品書き
+            {t.menu}
           </a>
         ))}
     </li>

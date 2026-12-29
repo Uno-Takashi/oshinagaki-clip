@@ -1,3 +1,5 @@
+import type { Messages } from "../i18n";
+
 import type { Area, ComiketEvent, Day, Hall } from "./types";
 
 /** ブロックと番号のあるホール。配置表に無ければ `null`。 */
@@ -32,13 +34,8 @@ export function hallIndex(event: ComiketEvent, area: Area, hall: number): number
   return index === -1 ? event.halls.length : index;
 }
 
-/** 例: "3日目" */
-export function dayLabel(day: Day): string {
-  return `${day}日目`;
-}
-
 /** 例: "12/31(木)" */
-export function dateLabel(event: ComiketEvent, day: Day): string {
+export function dateLabel(event: ComiketEvent, day: Day, t: Messages): string {
   const found = event.days.find((d) => d.day === day);
-  return found ? `${found.monthDay.replace("-", "/")}(${found.weekday})` : "";
+  return found ? t.date(found.monthDay, found.weekday) : "";
 }

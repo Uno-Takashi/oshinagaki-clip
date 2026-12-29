@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CURRENT_EVENT, dayLabel, type Side } from "@/domain/event";
+import { CURRENT_EVENT, type Side } from "@/domain/event";
 
 import { AmountInput } from "./AmountInput";
 import { fromDraft, HALLS, layoutHint, type PlacementDraft } from "./placementDraft";
+import { useMessages } from "./useMessages";
 
 const SIDES: Side[] = ["a", "b", "ab"];
 
@@ -25,18 +26,19 @@ interface Props {
 
 export function PlacementFields({ title, draft, showMissing, onChange, onRemove }: Props) {
   const id = useId();
+  const t = useMessages();
   const blocks =
     HALLS.find((h) => h.label === draft.hall)?.ranges.flatMap((r) => [...r.blocks]) ?? [];
   // 名前に書かれたブロックがそのホールに無くても、選択肢に入れて見えるようにする。
   if (draft.block !== "" && !blocks.includes(draft.block)) blocks.unshift(draft.block);
   const numberMissing = fromDraft({ ...draft, day: 1, hall: "東1", block: "ア" }) === null;
-  const hint = layoutHint(draft);
+  const hint = layoutHint(draft, t);
 
   return (
     <fieldset className="flex flex-col gap-2 rounded-lg border p-2.5">
       <legend className="sr-only">{title}</legend>
       <ToggleGroup
-        aria-label="日"
+        aria-label={t.form.day}
         variant="outline"
         size="sm"
         spacing={1}
@@ -53,7 +55,7 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
             value={String(day)}
             className="px-1 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           >
-            {dayLabel(day)}({weekday})
+            {t.dayWithWeekday(day, weekday)}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -62,7 +64,7 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
         <NativeSelect
           size="sm"
           className="flex-1"
-          aria-label="ホール"
+          aria-label={t.form.hall}
           aria-invalid={showMissing && draft.hall === ""}
           value={draft.hall}
           onChange={(event) => {
@@ -73,23 +75,23 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
             onChange({ ...draft, hall, block: kept ? draft.block : "" });
           }}
         >
-          <NativeSelectOption value="">ホール</NativeSelectOption>
+          <NativeSelectOption value="">{t.form.hall}</NativeSelectOption>
           {HALLS.map((h) => (
             <NativeSelectOption key={h.label} value={h.label}>
-              {h.label}
+              {t.hall(h.area, h.hall)}
             </NativeSelectOption>
           ))}
         </NativeSelect>
         <NativeSelect
           size="sm"
           className="flex-1"
-          aria-label="ブロック"
+          aria-label={t.form.block}
           aria-invalid={showMissing && draft.block === ""}
           disabled={blocks.length === 0}
           value={draft.block}
           onChange={(event) => onChange({ ...draft, block: event.target.value })}
         >
-          <NativeSelectOption value="">ブロック</NativeSelectOption>
+          <NativeSelectOption value="">{t.form.block}</NativeSelectOption>
           {blocks.map((block) => (
             <NativeSelectOption key={block} value={block}>
               {block}
@@ -98,7 +100,7 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
         </NativeSelect>
         <Input
           className="h-7 w-14 text-center tabular-nums"
-          aria-label="番号"
+          aria-label={t.form.number}
           aria-invalid={showMissing && numberMissing}
           inputMode="numeric"
           maxLength={2}
@@ -136,7 +138,7 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
             onCheckedChange={(consigned) => onChange({ ...draft, consigned })}
           />
           <Label htmlFor={`${id}-consigned`} className="font-normal">
-            委託
+            {t.consigned}
           </Label>
         </div>
         {onRemove && (
@@ -144,8 +146,8 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
             variant="ghost"
             size="icon-sm"
             className="ms-auto"
-            aria-label={`${title}を消す`}
-            title="この場所を消す"
+            aria-label={t.form.removePlace(title)}
+            title={t.form.removePlaceHint}
             onClick={onRemove}
           >
             <Trash2Icon />
@@ -153,7 +155,7 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
         )}
       </div>
       <AmountInput
-        label="金額（円）"
+        label={t.amount.label}
         value={draft.amount}
         onChange={(amount) => onChange({ ...draft, amount })}
       />

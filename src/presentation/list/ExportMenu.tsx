@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useMessages } from "@/components/useMessages";
 import { type Circle, type Entry, toCsv, toHtml, toJson, toText } from "@/domain/circle";
 import { CURRENT_EVENT } from "@/domain/event";
 
@@ -35,24 +36,20 @@ function download(name: string, type: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
-const fileName = (extension: string) => `お品書き-${CURRENT_EVENT.id}.${extension}`;
-
 export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
   const input = useRef<HTMLInputElement>(null);
+  const t = useMessages();
   const empty = circles.length === 0;
+  const fileName = (extension: string) => `${t.export.fileName(CURRENT_EVENT.id)}.${extension}`;
 
   const copy = () =>
-    navigator.clipboard.writeText(toText(entries)).then(
-      () => onMessage("リストをコピーしました。"),
-      () => onMessage("コピーできませんでした。"),
+    navigator.clipboard.writeText(toText(entries, t)).then(
+      () => onMessage(t.export.copied),
+      () => onMessage(t.export.copyFailed),
     );
   const read = async (file: File) => {
     const count = await onImport(await file.text());
-    onMessage(
-      count === null
-        ? "このファイルは、お品書きクリップで保存した JSON ではありません。"
-        : `${count}件を読み込みました。`,
-    );
+    onMessage(count === null ? t.export.notOurs : t.export.loaded(count));
   };
 
   return (
@@ -60,26 +57,28 @@ export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
           <UploadIcon />
-          エクスポート
+          {t.export.title}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto">
           <DropdownMenuItem disabled={empty} onClick={() => void copy()}>
             <ClipboardCopyIcon />
-            テキストをコピー
+            {t.export.copyText}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={empty}
-            onClick={() => download(fileName("csv"), "text/csv;charset=utf-8", toCsv(entries))}
+            onClick={() => download(fileName("csv"), "text/csv;charset=utf-8", toCsv(entries, t))}
           >
             <SheetIcon />
-            CSVで保存
+            {t.export.saveCsv}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={empty}
-            onClick={() => download(fileName("html"), "text/html;charset=utf-8", toHtml(entries))}
+            onClick={() =>
+              download(fileName("html"), "text/html;charset=utf-8", toHtml(entries, t))
+            }
           >
             <ListChecksIcon />
-            HTMLで保存
+            {t.export.saveHtml}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -93,11 +92,11 @@ export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
             }
           >
             <DownloadIcon />
-            JSONで保存
+            {t.export.saveJson}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => input.current?.click()}>
             <FileUpIcon />
-            JSONを読み込む
+            {t.export.loadJson}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -105,7 +104,7 @@ export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
         ref={input}
         type="file"
         accept=".json,application/json"
-        aria-label="JSON のファイル"
+        aria-label={t.export.jsonFile}
         hidden
         onChange={(event) => {
           const [file] = event.target.files ?? [];

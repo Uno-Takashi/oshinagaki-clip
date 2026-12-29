@@ -2,7 +2,9 @@ import { createRoot } from "react-dom/client";
 
 import { createCircleList } from "@/application/circleList";
 import { createCirclesStore } from "@/components/useCircles";
+import { createSettingsStore } from "@/components/useSettings";
 import { chromeCircleRepository } from "@/infrastructure/ChromeCircleRepository";
+import { chromeSettingsRepository } from "@/infrastructure/ChromeSettingsRepository";
 
 import { ContentApp } from "./ContentApp";
 import { createPageStore } from "./dom/pageStore";
@@ -22,6 +24,7 @@ createRoot(document.createElement("div")).render(
   <ContentApp
     page={page}
     circles={createCirclesStore(chromeCircleRepository)}
+    settings={createSettingsStore(chromeSettingsRepository)}
     list={createCircleList(chromeCircleRepository)}
     overlay={overlay.root}
   />,

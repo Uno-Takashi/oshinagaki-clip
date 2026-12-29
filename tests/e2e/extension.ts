@@ -46,6 +46,8 @@ export const test = base.extend<Fixtures>({
       const page = await context.newPage();
       await page.clock.setFixedTime(now);
       await page.goto(`chrome-extension://${extensionId}/list.html`);
+      // 保存したものを読み終えるまでは、何も描かない。
+      await page.getByRole("main").waitFor();
       return page;
     });
   },

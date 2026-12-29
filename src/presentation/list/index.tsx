@@ -3,13 +3,16 @@ import { createRoot } from "react-dom/client";
 
 import { createCircleList } from "@/application/circleList";
 import { createCirclesStore } from "@/components/useCircles";
+import { createSettingsStore } from "@/components/useSettings";
 import { chromeCircleRepository } from "@/infrastructure/ChromeCircleRepository";
-import { followSystemTheme } from "@/styles/theme";
+import { chromeSettingsRepository } from "@/infrastructure/ChromeSettingsRepository";
+import { followTheme } from "@/styles/theme";
 
-import { ListApp } from "./ListApp";
+import { ListRoot } from "./ListRoot";
 import "@/styles/page.css";
 
-followSystemTheme(document.documentElement);
+// 設定を読み終えるまでの一瞬も、OS の配色に合わせておく。
+followTheme(document.documentElement, "system")();
 
 /** 同じ画面を、サイドパネルとタブの両方で使う。 */
 const TAB_HASH = "#tab";
@@ -25,7 +28,8 @@ const container = document.getElementById("root");
 if (container) {
   createRoot(container).render(
     <StrictMode>
-      <ListApp
+      <ListRoot
+        settings={createSettingsStore(chromeSettingsRepository)}
         circles={createCirclesStore(chromeCircleRepository)}
         list={createCircleList(chromeCircleRepository)}
         today={today}

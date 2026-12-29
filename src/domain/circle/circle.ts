@@ -1,18 +1,25 @@
-import { type ComiketEvent, CURRENT_EVENT, dayLabel, hallIndex } from "../event";
+import { type ComiketEvent, CURRENT_EVENT, hallIndex } from "../event";
+import type { Messages } from "../i18n";
 import type { ParsedPlacement } from "../parser";
 
 import { circleId, isPixiv } from "./account";
 import type { Circle, Menu, Placement } from "./types";
 
+/** 例: "ネ03a"。会場の表示と同じなので、どの言語でも変えない。 */
+export const boothLabel = (p: Pick<Placement, "block" | "number" | "side">): string =>
+  `${p.block}${String(p.number).padStart(2, "0")}${p.side}`;
+
 /** 例: "東2 ネ03a" */
 export function spaceLabel(
   p: Pick<Placement, "area" | "hall" | "block" | "number" | "side">,
+  t: Messages,
 ): string {
-  return `${p.area}${p.hall} ${p.block}${String(p.number).padStart(2, "0")}${p.side}`;
+  return `${t.hall(p.area, p.hall)} ${boothLabel(p)}`;
 }
 
 /** 例: "3日目 東2 ネ03a" */
-export const placementLabel = (p: Placement): string => `${dayLabel(p.day)} ${spaceLabel(p)}`;
+export const placementLabel = (p: Placement, t: Messages): string =>
+  `${t.day(p.day)} ${spaceLabel(p, t)}`;
 
 export const placementKey = (p: Placement): string =>
   [p.day, p.area, p.hall, p.block, p.number].join("-");

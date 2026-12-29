@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { createCircleList } from "@/application/circleList";
 import { createCirclesStore } from "@/components/useCircles";
 import type { Circle } from "@/domain/circle";
+import { DEFAULT_SETTINGS } from "@/domain/settings";
 
 import { SAMPLES } from "../../../tests/support/circles";
 import { memoryRepository } from "../../../tests/support/memoryRepository";
@@ -28,12 +29,19 @@ interface SceneProps {
 function Scene({ circles, today, sidePanel }: SceneProps) {
   const { store, list } = useMemo(() => {
     const repository = memoryRepository(circles);
-    return { store: createCirclesStore(repository), list: createCircleList(repository) };
+    return {
+      store: createCirclesStore(repository),
+      list: createCircleList(repository),
+    };
   }, [circles]);
+  // 選んだことだけを覚える。実際の配色と言語は、Storybook のツールバーで切り替える。
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   return (
     <ListApp
       circles={store}
       list={list}
+      settings={settings}
+      onSettings={(change) => setSettings({ ...settings, ...change })}
       today={today}
       {...(sidePanel && { onOpenTab: () => undefined })}
     />

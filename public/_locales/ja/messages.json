@@ -1,0 +1,8 @@
+{
+  "name": { "message": "即売イベントお品書きクリップ" },
+  "shortName": { "message": "お品書きクリップ" },
+  "description": {
+    "message": "X と pixiv の名前からコミケの配置（日・ホール・スペース）を読み取り、ワンクリックでお品書きリストを作ります。"
+  },
+  "openList": { "message": "お品書きリストを開く" }
+}

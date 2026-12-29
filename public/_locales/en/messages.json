@@ -1,0 +1,8 @@
+{
+  "name": { "message": "Oshinagaki Clip" },
+  "shortName": { "message": "Oshinagaki Clip" },
+  "description": {
+    "message": "Reads Comiket spaces (day, hall, booth) from names on X and pixiv, and builds your list of circles in one click."
+  },
+  "openList": { "message": "Open your list" }
+}

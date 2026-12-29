@@ -62,6 +62,7 @@ const config: Configuration = {
     new rspack.CopyRspackPlugin({
       patterns: [
         { from: "public/manifest.json", to: "manifest.json" },
+        { from: "public/_locales", to: "_locales" },
         { from: "public/icon/*.png", to: "icon/[name][ext]" },
       ],
     }),

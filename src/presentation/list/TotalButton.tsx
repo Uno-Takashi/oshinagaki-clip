@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { cashFor, cashRows, type Entry, sum, yen } from "@/domain/circle";
-import { type Day, dayLabel } from "@/domain/event";
+import { useMessages } from "@/components/useMessages";
+import { cashFor, cashRows, type Entry, sum } from "@/domain/circle";
+import type { Day } from "@/domain/event";
 
 interface Props {
   entries: Entry[];
@@ -10,6 +11,7 @@ interface Props {
 
 /** その日の合計。押すと、1 件ずつおつりの出ないように払うための、お札と硬貨の枚数が出る。 */
 export function TotalButton({ entries, day }: Props) {
+  const t = useMessages();
   const own = entries.filter((entry) => entry.placement.day === day);
   const amounts = own.map((entry) => entry.placement.amount);
   const allAmounts = entries.map((entry) => entry.placement.amount);
@@ -28,14 +30,12 @@ export function TotalButton({ entries, day }: Props) {
       <PopoverTrigger
         render={<Button variant="secondary" size="sm" className="font-bold tabular-nums" />}
       >
-        合計 {yen(total)}
+        {t.total} {t.yen(total)}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-3">
-        <PopoverTitle>用意するお金</PopoverTitle>
+        <PopoverTitle>{t.cash.title}</PopoverTitle>
         {allTotal === 0 ? (
-          <p className="text-muted-foreground">
-            サークルの「金額」に入れると、合計と、必要なお札・硬貨の枚数が出ます。
-          </p>
+          <p className="text-muted-foreground">{t.cash.empty}</p>
         ) : (
           <>
             <table className="w-full tabular-nums [&_td]:py-0.5 [&_td]:text-end [&_th]:py-0.5 [&_th]:font-normal">
@@ -43,13 +43,13 @@ export function TotalButton({ entries, day }: Props) {
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th scope="col">
-                      <span className="sr-only">種類</span>
+                      <span className="sr-only">{t.cash.kind}</span>
                     </th>
                     <th scope="col" className="text-end">
-                      {dayLabel(day)}
+                      {t.day(day)}
                     </th>
                     <th scope="col" className="text-end">
-                      全日
+                      {t.cash.allDays}
                     </th>
                   </tr>
                 </thead>
@@ -58,26 +58,26 @@ export function TotalButton({ entries, day }: Props) {
                 {rows.map((row) => (
                   <tr key={row.value}>
                     <th scope="row" className="text-start">
-                      {row.label}
+                      {t.cash.names[row.value]}
                     </th>
-                    <td className="font-bold">{row.own}枚</td>
-                    {several && <td>{row.count}枚</td>}
+                    <td className="font-bold">{t.cash.count(row.own)}</td>
+                    {several && <td>{t.cash.count(row.count)}</td>}
                   </tr>
                 ))}
               </tbody>
               <tfoot className="border-t">
                 <tr>
                   <th scope="row" className="text-start">
-                    合計
+                    {t.total}
                   </th>
-                  <td className="font-bold">{yen(total)}</td>
-                  {several && <td>{yen(allTotal)}</td>}
+                  <td className="font-bold">{t.yen(total)}</td>
+                  {several && <td>{t.yen(allTotal)}</td>}
                 </tr>
               </tfoot>
             </table>
             <p className="text-xs text-muted-foreground">
-              1 件ずつ、おつりの出ない枚数です。{dayLabel(day)}は {own.length}件中{" "}
-              {amounts.filter((amount) => amount > 0).length}件に金額が入っています。
+              {t.cash.note}{" "}
+              {t.cash.filled(day, own.length, amounts.filter((amount) => amount > 0).length)}
             </p>
           </>
         )}

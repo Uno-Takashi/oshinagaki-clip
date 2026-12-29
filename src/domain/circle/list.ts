@@ -1,4 +1,5 @@
-import type { Day } from "../event";
+import type { Area, Day } from "../event";
+import { MESSAGES } from "../i18n";
 
 import { comparePlacements, placementKey, spaceLabel } from "./circle";
 import type { Circle, Placement } from "./types";
@@ -40,15 +41,20 @@ export function filterEntries(entries: Entry[], { query, pendingOnly }: Filter):
     ({ circle, placement }) =>
       (!pendingOnly || !placement.done) &&
       (needle === "" ||
-        [circle.name, circle.circleName, circle.handle, circle.memo, spaceLabel(placement)].some(
-          (text) => fold(text).includes(needle),
-        )),
+        [
+          circle.name,
+          circle.circleName,
+          circle.handle,
+          circle.memo,
+          // どの言語の画面でも、「東2」でも「East 2」でも探せる。
+          ...Object.values(MESSAGES).map((t) => spaceLabel(placement, t)),
+        ].some((text) => fold(text).includes(needle))),
   );
 }
 
 export interface HallGroup {
-  /** 例: "東2" */
-  hall: string;
+  area: Area;
+  hall: number;
   entries: Entry[];
 }
 
@@ -58,10 +64,10 @@ export function groupByHall(entries: Entry[], day: Day): HallGroup[] {
   for (const entry of entries) {
     const { placement } = entry;
     if (placement.day !== day) continue;
-    const hall = `${placement.area}${placement.hall}`;
+    const { area, hall } = placement;
     const last = groups.at(-1);
-    if (last?.hall === hall) last.entries.push(entry);
-    else groups.push({ hall, entries: [entry] });
+    if (last?.area === area && last.hall === hall) last.entries.push(entry);
+    else groups.push({ area, hall, entries: [entry] });
   }
   return groups;
 }

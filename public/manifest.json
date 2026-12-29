@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "即売イベントお品書きクリップ",
-  "short_name": "お品書きクリップ",
-  "description": "X と pixiv の名前からコミケの配置（日・ホール・スペース）を読み取り、ワンクリックでお品書きリストを作ります。",
+  "name": "__MSG_name__",
+  "short_name": "__MSG_shortName__",
+  "description": "__MSG_description__",
+  "default_locale": "en",
   "version": "0.0.1",
   "minimum_chrome_version": "120",
   "icons": {
@@ -11,7 +12,7 @@
     "128": "icon/icon128.png"
   },
   "background": { "service_worker": "js/background.js" },
-  "action": { "default_title": "お品書きリストを開く" },
+  "action": { "default_title": "__MSG_openList__" },
   "side_panel": { "default_path": "list.html" },
   "permissions": ["storage", "sidePanel"],
   "content_scripts": [

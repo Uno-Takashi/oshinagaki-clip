@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AmountInput } from "@/components/AmountInput";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useMessages } from "@/components/useMessages";
 import { type Entry, isPixiv, placementLabel, postUrl } from "@/domain/circle";
 
 interface Props {
@@ -13,12 +14,11 @@ interface Props {
   onRemove: (postId: string) => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat("ja", { dateStyle: "medium", timeStyle: "short" });
-
 /** お品書きを大きく見る。複数のポストの画像を、続けてめくれる。 */
 export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, onRemove }: Props) {
   const pages = circle.menus.flatMap((menu) => menu.images.map((image) => ({ menu, image })));
   const [index, setIndex] = useState(0);
+  const t = useMessages();
   const page = pages[Math.min(index, pages.length - 1)];
   if (!page) return null;
   const { menu, image } = page;
@@ -29,13 +29,14 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
         <div className="pe-8">
           <DialogTitle className="leading-snug">{circle.name}</DialogTitle>
           <DialogDescription>
-            {placementLabel(placement)}
-            {menu.postedAt && ` ・ ${dateFormat.format(new Date(menu.postedAt))} `}
+            {placementLabel(placement, t)}
+            {menu.postedAt &&
+              ` ・ ${new Intl.DateTimeFormat(t.lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(menu.postedAt))} `}
           </DialogDescription>
         </div>
         <img
           src={image}
-          alt={`${circle.name}のお品書き ${index + 1}枚目`}
+          alt={t.screen.imageOf(circle.name, index + 1)}
           className="mx-auto max-h-full min-h-0 rounded-md object-contain"
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -44,7 +45,7 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="前の画像"
+                aria-label={t.screen.previousImage}
                 disabled={index === 0}
                 onClick={() => setIndex(index - 1)}
               >
@@ -56,7 +57,7 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="次の画像"
+                aria-label={t.screen.nextImage}
                 disabled={index === pages.length - 1}
                 onClick={() => setIndex(index + 1)}
               >
@@ -71,10 +72,10 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
             className={buttonVariants({ variant: "outline" })}
           >
             <ExternalLinkIcon />
-            {isPixiv(menu.postId) ? "作品を開く" : "ポストを開く"}
+            {isPixiv(menu.postId) ? t.screen.openArtwork : t.screen.openPost}
           </a>
           <AmountInput
-            label={`${circle.name}の金額（円）`}
+            label={t.amount.of(circle.name)}
             value={placement.amount}
             onChange={onAmount}
           />
@@ -87,7 +88,7 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
               setIndex(0);
             }}
           >
-            このお品書きを削除
+            {t.screen.removeMenu}
           </Button>
         </div>
       </DialogContent>

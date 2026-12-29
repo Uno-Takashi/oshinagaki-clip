@@ -13,18 +13,17 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { type Candidate, type Circle, placementLabel } from "@/domain/circle";
-import { dayLabel } from "@/domain/event";
-import type { Warning } from "@/domain/parser";
+import { useMessages } from "@/components/useMessages";
+import {
+  boothLabel,
+  type Candidate,
+  type Circle,
+  type Placement,
+  placementLabel,
+} from "@/domain/circle";
+import type { Messages } from "@/domain/i18n";
 
 import type { Target } from "./dom/target";
-
-const WARNINGS: Record<Warning, string> = {
-  "day-conflict": "日付の書き方が食い違っています。合っているか確かめてください。",
-  "not-on-layout": "公式の配置表に無い場所です。合っているか確かめてください。",
-  "hall-mismatch": "書かれたホールが公式の配置表と違います。合っているか確かめてください。",
-};
-const INFERRED = "書かれていない地区・ホールは、公式の配置表から補いました（推定）。";
 
 type Action = "add" | "add-menu" | "form" | "edit";
 
@@ -36,15 +35,19 @@ function actionOf({ candidate, menu }: Target, known: Circle | null): Action {
 }
 
 /** ボタンに書く、読み取った配置。読み上げる名前も、この文字で始める。 */
-function summary({ ready, draft, days }: Candidate): string {
+function summary({ ready, draft, days }: Candidate, t: Messages): string {
   const [first] = ready;
-  if (first) return `${placementLabel(first)}${ready.length > 1 ? ` ほか${ready.length - 1}` : ""}`;
+  if (first) {
+    const label = placementLabel(first, t);
+    return ready.length > 1 ? t.button.andMore(label, ready.length - 1) : label;
+  }
   if (draft) {
     const { area, hall, block, number, side } = draft;
-    const space = `${area ?? ""}${hall ?? ""} ${block ?? "?"}${String(number).padStart(2, "0")}${side}`;
-    return draft.day === null ? `${space} 日付を選ぶ` : `${dayLabel(draft.day)} ${space}`;
+    const where = area && hall ? t.hall(area, hall) : area ? t.hall(area) : String(hall ?? "");
+    const space = `${where} ${boothLabel({ block: block ?? "?", number, side })}`;
+    return draft.day === null ? t.button.pickDay(space) : `${t.day(draft.day)} ${space}`;
   }
-  return days.length > 0 ? `${days.map(dayLabel).join("・")} 場所を入れる` : "リストに追加";
+  return t.button.fillIn(days);
 }
 
 function draftsOf({ ready, draft, days }: Candidate) {
@@ -62,6 +65,7 @@ interface Props {
 }
 
 export function CircleButton({ target, known, list, overlay }: Props) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [popover] = useState(() => createPopoverHandle());
@@ -88,30 +92,31 @@ export function CircleButton({ target, known, list, overlay }: Props) {
   const submit = (value: CircleFormValue) =>
     run(known ? list.edit(handle, value) : list.add({ handle, menu, ...value }));
 
+  const places = (placements: Placement[]) => t.list(placements.map((p) => placementLabel(p, t)));
   const view = {
     add: {
       icon: <PlusIcon />,
-      text: summary(candidate),
-      label: `${summary(candidate)}: ${name}をお品書きリストに追加（${candidate.ready.map(placementLabel).join("、")}）`,
-      hint: candidate.inferred ? INFERRED : undefined,
+      text: summary(candidate, t),
+      label: t.button.addLabel(summary(candidate, t), name, places(candidate.ready)),
+      hint: candidate.inferred ? t.button.inferred : undefined,
     },
     "add-menu": {
       icon: <ImagePlusIcon />,
-      text: "お品書きを追加",
-      label: `お品書きを追加: ${name}のお品書きに追加`,
+      text: t.button.addMenu,
+      label: t.button.addMenuLabel(name),
       hint: undefined,
     },
     form: {
       icon: candidate.warnings.length > 0 ? <TriangleAlertIcon /> : <PlusIcon />,
-      text: summary(candidate),
-      label: `${summary(candidate)}: ${name}の場所を入れてお品書きリストに追加`,
-      hint: candidate.warnings.map((w) => WARNINGS[w]).join("\n") || undefined,
+      text: summary(candidate, t),
+      label: t.button.fillInLabel(summary(candidate, t), name),
+      hint: candidate.warnings.map((w) => t.button.warnings[w]).join("\n") || undefined,
     },
     edit: {
       icon: <CheckIcon />,
-      text: "リスト済み",
-      label: `リスト済み: ${name}（${known?.placements.map(placementLabel).join("、") ?? ""}）。編集する`,
-      hint: known?.placements.map(placementLabel).join("\n"),
+      text: t.button.listed,
+      label: t.button.listedLabel(name, places(known?.placements ?? [])),
+      hint: known?.placements.map((p) => placementLabel(p, t)).join("\n"),
     },
   }[action];
   const opensForm = action === "form" || action === "edit";
@@ -124,8 +129,8 @@ export function CircleButton({ target, known, list, overlay }: Props) {
         id={triggerId}
         aria-haspopup={opensForm ? "dialog" : undefined}
         aria-expanded={opensForm ? open : undefined}
-        aria-label={failed ? "再読み込みしてください" : view.label}
-        title={failed ? "拡張機能が更新されました。再読み込みすると使えます。" : view.hint}
+        aria-label={failed ? t.button.reload : view.label}
+        title={failed ? t.button.reloadHint : view.hint}
         render={
           <Button
             size={profile ? "sm" : "xs"}
@@ -139,7 +144,7 @@ export function CircleButton({ target, known, list, overlay }: Props) {
         }
       >
         {failed ? <RotateCwIcon /> : view.icon}
-        {failed ? "再読み込みしてください" : view.text}
+        {failed ? t.button.reload : view.text}
       </PopoverTrigger>
       {/* ポップオーバーとの関係を表す属性は、同じ Shadow DOM の中でしか効かない。 */}
       {createPortal(
@@ -154,7 +159,7 @@ export function CircleButton({ target, known, list, overlay }: Props) {
             align="start"
             className="max-h-(--available-height) w-80 overflow-y-auto p-3"
           >
-            <PopoverTitle>{known ? "お品書きリストの内容" : "お品書きリストに追加"}</PopoverTitle>
+            <PopoverTitle>{known ? t.button.editTitle : t.button.addTitle}</PopoverTitle>
             <CircleForm
               name={name}
               drafts={known ? known.placements.map((p) => toDraft(p)) : draftsOf(candidate)}
@@ -164,11 +169,11 @@ export function CircleButton({ target, known, list, overlay }: Props) {
                 known
                   ? []
                   : [
-                      ...candidate.warnings.map((w) => WARNINGS[w]),
-                      ...(candidate.inferred ? [INFERRED] : []),
+                      ...candidate.warnings.map((w) => t.button.warnings[w]),
+                      ...(candidate.inferred ? [t.button.inferred] : []),
                     ]
               }
-              submitLabel={known ? "保存" : "追加"}
+              submitLabel={known ? t.save : t.button.add}
               onSubmit={submit}
               {...(known && { onRemove: () => run(list.remove(handle)) })}
             />

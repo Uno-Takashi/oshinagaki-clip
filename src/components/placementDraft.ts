@@ -1,5 +1,6 @@
 import { type Placement } from "@/domain/circle";
 import { type Area, CURRENT_EVENT, type Day, hallOf, type Side } from "@/domain/event";
+import type { Messages } from "@/domain/i18n";
 import type { ParsedPlacement } from "@/domain/parser";
 
 /** 入力の途中の配置。 */
@@ -54,12 +55,12 @@ export function fromDraft(draft: PlacementDraft): Placement | null {
 }
 
 /** 公式の配置表と合わないときの一言。保存は止めない。 */
-export function layoutHint(draft: PlacementDraft): string | null {
+export function layoutHint(draft: PlacementDraft, t: Messages): string | null {
   const known = parts(draft);
   if (!known) return null;
   const expected = hallOf(CURRENT_EVENT, known.area, draft.block, known.number);
-  if (!expected) return "公式の配置表に無い番号です。";
+  if (!expected) return t.form.notOnLayout;
   return expected.hall === known.hall
     ? null
-    : `公式の配置表では ${draft.block}${known.number} は ${expected.area}${expected.hall} です。`;
+    : t.form.layoutSays(`${draft.block}${known.number}`, t.hall(expected.area, expected.hall));
 }

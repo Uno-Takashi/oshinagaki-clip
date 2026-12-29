@@ -1,8 +1,10 @@
-import { type ComiketEvent, CURRENT_EVENT, dateLabel, type Day, dayLabel } from "../event";
+import { type ComiketEvent, CURRENT_EVENT, dateLabel, type Day } from "../event";
+import type { Messages } from "../i18n";
 
 import { accountLabel, IMAGE_ORIGIN, postUrl, profileUrl } from "./account";
+import { boothLabel } from "./circle";
 import { type Entry, groupByHall } from "./list";
-import { cashFor, cashRows, sum, yen } from "./money";
+import { cashFor, cashRows, sum } from "./money";
 
 const ENTITIES: Record<string, string> = {
   "&": "&amp;",
@@ -54,7 +56,7 @@ const SCRIPT = `
     for (const section of document.querySelectorAll("section")) {
       const all = section.querySelectorAll("[data-mark]");
       const done = section.querySelectorAll("[data-mark]:checked").length;
-      section.querySelector("[data-count]").textContent = all.length + "件中 " + done + "件まわった";
+      section.querySelector("[data-count]").textContent = root.dataset.progress.replace("{all}", all.length).replace("{done}", done);
     }
   };
   document.addEventListener("change", ({ target }) => {
@@ -73,60 +75,62 @@ const SCRIPT = `
 /** スクリプトと画像の読み込み先を絞る。外へは何も送れない。 */
 const POLICY = `default-src 'none'; img-src ${IMAGE_ORIGIN} https://embed.pixiv.net/; style-src 'unsafe-inline'; script-src 'unsafe-inline'`;
 
-function row({ key, circle, placement }: Entry): string {
-  const space = `${placement.block}${String(placement.number).padStart(2, "0")}${placement.side}`;
-  const circleName = circle.circleName && `（${escape(circle.circleName)}）`;
-  const [menu] = circle.menus;
-  const image = menu?.images[0];
+function row({ key, circle, placement }: Entry, t: Messages): string {
+  const space = boothLabel(placement);
+  const image = circle.menus[0]?.images[0];
+  const circleName = circle.circleName && escape(t.aside(circle.circleName));
   const links = [
     `<a href="${escape(profileUrl(circle.handle))}">${escape(accountLabel(circle.handle))}</a>`,
     ...circle.menus.map(
       (m, i) =>
-        `<a href="${escape(postUrl(circle.handle, m.postId))}">お品書き${circle.menus.length > 1 ? i + 1 : ""}</a>`,
+        `<a href="${escape(postUrl(circle.handle, m.postId))}">${t.menu}${circle.menus.length > 1 ? ` ${i + 1}` : ""}</a>`,
     ),
   ];
-  return `<li><label><input type="checkbox" data-mark="${escape(key)}"${placement.done ? " checked" : ""}><span><b>${escape(space)}</b>${circle.starred ? "★" : ""}${escape(circle.name)}${circleName}${placement.consigned ? "（委託）" : ""}</span></label>
-<div class="more">${placement.amount > 0 ? `<p><strong>${yen(placement.amount)}</strong></p>` : ""}${circle.memo && `<p>${escape(circle.memo)}</p>`}<p class="muted">${links.join(" ・ ")}</p></div>${
+  return `<li><label><input type="checkbox" data-mark="${escape(key)}"${placement.done ? " checked" : ""}><span><b>${escape(space)}</b>${circle.starred ? "★" : ""}${escape(circle.name)}${circleName}${placement.consigned ? t.aside(t.consigned) : ""}</span></label>
+<div class="more">${placement.amount > 0 ? `<p><strong>${t.yen(placement.amount)}</strong></p>` : ""}${circle.memo && `<p>${escape(circle.memo)}</p>`}<p class="muted">${links.join(" ・ ")}</p></div>${
     image
-      ? `\n<a class="menu" href="${escape(image)}"><img src="${escape(image.replace("name=large", "name=small"))}" alt="${escape(circle.name)}のお品書き" loading="lazy" referrerpolicy="no-referrer"></a>`
+      ? `\n<a class="menu" href="${escape(image)}"><img src="${escape(image.replace("name=large", "name=small"))}" alt="${escape(t.menuOf(circle.name))}" loading="lazy" referrerpolicy="no-referrer"></a>`
       : ""
   }</li>`;
 }
 
-function money(entries: Entry[]): string {
+function money(entries: Entry[], t: Messages): string {
   const amounts = entries.map((entry) => entry.placement.amount);
   const total = sum(amounts);
   if (total === 0) return "";
   const rows = cashRows(cashFor(amounts))
-    .map(({ label, count }) => `<tr><th scope="row">${label}</th><td>${count}枚</td></tr>`)
+    .map(
+      ({ value, count }) =>
+        `<tr><th scope="row">${t.cash.names[value]}</th><td>${t.cash.count(count)}</td></tr>`,
+    )
     .join("");
-  return `<details><summary>合計 ${yen(total)}</summary><p class="muted">1 件ずつ、おつりの出ない枚数です。</p><table>${rows}</table></details>`;
+  return `<details><summary>${t.total} ${t.yen(total)}</summary><p class="muted">${t.cash.note}</p><table>${rows}</table></details>`;
 }
 
 /**
  * 会場で開いて、印だけを付けていくページ。このファイル 1 つで動く。
  * 印の鍵は開催ごとに同じなので、リストを直して保存し直しても、同じブラウザなら印は残る。
  */
-export function toHtml(entries: Entry[], event: ComiketEvent = CURRENT_EVENT): string {
+export function toHtml(entries: Entry[], t: Messages, event: ComiketEvent = CURRENT_EVENT): string {
   const days = event.days
     .map((day) => ({ ...day, entries: entries.filter((e) => e.placement.day === day.day) }))
     .filter((day) => day.entries.length > 0);
-  const title = `${event.id} お品書きチェックリスト`;
+  const title = t.checklist.title(event.id);
   const only = (day: Day) =>
     `body:has(#day${day}:checked) section:not([data-day="${day}"]) { display: none }`;
   const choices = days.map(
     ({ day, monthDay, entries: own }, index) =>
-      `<label><input type="radio" name="day" id="day${day}" data-date="${event.year}-${monthDay}"${index === 0 ? " checked" : ""}>${dayLabel(day)}<small>${dateLabel(event, day)} ${own.length}件</small></label>`,
+      `<label><input type="radio" name="day" id="day${day}" data-date="${event.year}-${monthDay}"${index === 0 ? " checked" : ""}>${t.day(day)}<small>${dateLabel(event, day, t)} ${t.circles(own.length)}</small></label>`,
   );
   const sections = days.map(({ day, entries: own }) => {
     const halls = groupByHall(own, day).map(
-      ({ hall, entries: rows }) =>
-        `<h3>${hall}ホール</h3>\n<ul>\n${rows.map(row).join("\n")}\n</ul>`,
+      ({ area, hall, entries: rows }) =>
+        `<h3>${t.hallHeading(area, hall)}</h3>\n<ul>\n${rows.map((entry) => row(entry, t)).join("\n")}\n</ul>`,
     );
-    return `<section data-day="${day}"><h2>${dayLabel(day)} ${dateLabel(event, day)}</h2><p class="muted" data-count>${own.length}件</p>${money(own)}\n${halls.join("\n")}</section>`;
+    return `<section data-day="${day}"><h2>${t.day(day)} ${dateLabel(event, day, t)}</h2><p class="muted" data-count>${t.circles(own.length)}</p>${money(own, t)}\n${halls.join("\n")}</section>`;
   });
   return `<!doctype html>
-<html lang="ja" data-key="oshinagaki-clip:${event.id}">
+<html lang="${t.lang}" data-key="oshinagaki-clip:${event.id}" data-progress="${t.progress("{all}", "{done}")}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -136,10 +140,10 @@ export function toHtml(entries: Entry[], event: ComiketEvent = CURRENT_EVENT): s
 </head>
 <body>
 <header><h1>${title}</h1>
-<fieldset><legend>日</legend>${choices.join("")}</fieldset>
-<label><input type="checkbox" id="pending"> まだのみ</label>
-<p id="lost" class="muted" hidden>この開き方では印を保存できません。閉じると消えます。</p>
-<noscript><p class="muted">この開き方では印を保存できません。閉じると消えます。</p></noscript>
+<fieldset><legend>${t.form.day}</legend>${choices.join("")}</fieldset>
+<label><input type="checkbox" id="pending"> ${t.screen.pendingOnly}</label>
+<p id="lost" class="muted" hidden>${t.checklist.notSaved}</p>
+<noscript><p class="muted">${t.checklist.notSaved}</p></noscript>
 </header>
 <main>
 ${sections.join("\n")}

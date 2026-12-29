@@ -19,17 +19,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type CirclesStore, useCircles } from "@/components/useCircles";
+import { useMessages } from "@/components/useMessages";
 import { circleId, type Entry, filterEntries, groupByHall, toEntries } from "@/domain/circle";
-import { CURRENT_EVENT, dateLabel, type Day, dayLabel } from "@/domain/event";
+import { CURRENT_EVENT, dateLabel, type Day } from "@/domain/event";
+import type { Settings } from "@/domain/settings";
 
 import { EntryRow } from "./EntryRow";
 import { ExportMenu } from "./ExportMenu";
 import { MenuDialog } from "./MenuDialog";
+import { SettingsMenu } from "./SettingsMenu";
 import { TotalButton } from "./TotalButton";
 
 interface Props {
   circles: CirclesStore;
   list: CircleList;
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
   /** 今日の日付（"2026-12-31"）。開催中は、その日を最初に開く。 */
   today: string;
   /** 広い画面で開く。サイドパネルのときだけ渡す。 */
@@ -44,7 +49,8 @@ function firstDay(entries: Entry[], today: string): Day {
   return current?.day ?? entries[0]?.placement.day ?? 1;
 }
 
-export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
+export function ListApp({ circles: store, list, settings, onSettings, today, onOpenTab }: Props) {
+  const t = useMessages();
   const { loaded, circles } = useCircles(store);
   const [chosenDay, setChosenDay] = useState<Day | null>(null);
   const [query, setQuery] = useState("");
@@ -81,7 +87,7 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
       <header className="sticky top-0 z-10 flex flex-col gap-2.5 border-b bg-background px-3 py-2.5">
         <div className="flex items-center gap-1.5">
           <h1 className="me-auto text-base font-bold">
-            お品書きクリップ
+            {t.appName}
             <span className="ms-1.5 text-xs font-normal text-muted-foreground">
               {CURRENT_EVENT.id}
             </span>
@@ -96,13 +102,14 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label="広い画面で開く"
-              title="広い画面で開く"
+              aria-label={t.screen.openWide}
+              title={t.screen.openWide}
               onClick={onOpenTab}
             >
               <ExternalLinkIcon />
             </Button>
           )}
+          <SettingsMenu settings={settings} onChange={onSettings} />
         </div>
         <TabsList className="w-full group-data-horizontal/tabs:h-11">
           {CURRENT_EVENT.days.map(({ day: value }) => (
@@ -111,10 +118,10 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
               value={value}
               className="flex-col gap-0 leading-tight text-muted-foreground dark:text-muted-foreground"
             >
-              {dayLabel(value)}
+              {t.day(value)}
               <span className="text-xs font-normal">
-                {dateLabel(CURRENT_EVENT, value)}{" "}
-                {entries.filter((e) => e.placement.day === value).length}件
+                {dateLabel(CURRENT_EVENT, value, t)}{" "}
+                {t.circles(entries.filter((e) => e.placement.day === value).length)}
               </span>
             </TabsTrigger>
           ))}
@@ -124,8 +131,8 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
             <SearchIcon className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
             <Input
               type="search"
-              aria-label="名前・場所・メモで探す"
-              placeholder="名前・場所・メモ"
+              aria-label={t.screen.searchLabel}
+              placeholder={t.screen.search}
               className="ps-8"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -133,13 +140,13 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
           </div>
           <Label className="font-normal whitespace-nowrap">
             <Checkbox checked={pendingOnly} onCheckedChange={setPendingOnly} />
-            まだのみ
+            {t.screen.pendingOnly}
           </Label>
         </div>
         {ofDay.length > 0 && (
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              {ofDay.length}件中 {ofDay.filter((e) => e.placement.done).length}件まわった
+              {t.progress(ofDay.length, ofDay.filter((e) => e.placement.done).length)}
             </p>
             <TotalButton entries={entries} day={day} />
           </div>
@@ -154,13 +161,17 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
         return (
           <TabsContent key={value} value={value} className="flex flex-col gap-4 px-3 pt-3 pb-6">
             {all.length === 0 && <NoCircles day={value} />}
-            {all.length > 0 && halls.length === 0 && <p>当てはまるサークルがありません。</p>}
-            {halls.map(({ hall, entries: rows }) => (
-              <section key={hall} aria-label={hall} className="flex flex-col gap-2">
+            {all.length > 0 && halls.length === 0 && <p>{t.screen.noMatch}</p>}
+            {halls.map(({ area, hall, entries: rows }) => (
+              <section
+                key={`${area}${hall}`}
+                aria-label={t.hallHeading(area, hall)}
+                className="flex flex-col gap-2"
+              >
                 <h2 className="text-sm font-bold">
-                  {hall}ホール
+                  {t.hallHeading(area, hall)}
                   <span className="ms-1.5 text-xs font-normal text-muted-foreground">
-                    {rows.length}件
+                    {t.circles(rows.length)}
                   </span>
                 </h2>
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-2">
@@ -191,13 +202,13 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
       {editedCircle && (
         <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
           <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto">
-            <DialogTitle>{editedCircle.name} を編集</DialogTitle>
+            <DialogTitle>{t.screen.editTitle(editedCircle.name)}</DialogTitle>
             <CircleForm
               name={editedCircle.name}
               circleName={editedCircle.circleName}
               drafts={editedCircle.placements.map((p) => toDraft(p))}
               memo={editedCircle.memo}
-              submitLabel="保存"
+              submitLabel={t.save}
               onSubmit={(value) =>
                 void list.edit(editedCircle.handle, value).then(() => setEditing(null))
               }
@@ -221,17 +232,15 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
 }
 
 function NoCircles({ day }: { day: Day }) {
+  const t = useMessages();
   return (
     <Empty className="py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <NotebookPenIcon />
         </EmptyMedia>
-        <EmptyTitle>{dayLabel(day)}のサークルは、まだありません</EmptyTitle>
-        <EmptyDescription>
-          X か pixiv
-          でサークルのポストやプロフィールを開き、名前のそばに出るボタンを押すと、ここに並びます。
-        </EmptyDescription>
+        <EmptyTitle>{t.screen.emptyTitle(day)}</EmptyTitle>
+        <EmptyDescription>{t.screen.emptyBody}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <a
@@ -240,7 +249,7 @@ function NoCircles({ day }: { day: Day }) {
           rel="noreferrer"
           className={buttonVariants({ size: "lg" })}
         >
-          X で「{CURRENT_EVENT.id} お品書き」を探す
+          {t.screen.searchOnX(CURRENT_EVENT.id)}
         </a>
       </EmptyContent>
     </Empty>

@@ -16,6 +16,9 @@ import {
   toText,
 } from "@/domain/circle";
 
+import { en } from "@/domain/i18n/en";
+import { ja } from "@/domain/i18n/ja";
+
 import { circle, placement, SAMPLES } from "../support/circles";
 import { memoryRepository } from "../support/memoryRepository";
 
@@ -158,7 +161,7 @@ describe("金額", () => {
   it("枚数の金額は、いつも合計と一致する", () => {
     const amounts = Array.from({ length: 200 }, (_, i) => (i * 7919) % 20_000);
     const paid = cashFor(amounts).reduce(
-      (total, count, i) => total + count * (DENOMINATIONS[i]?.value ?? 0),
+      (total, count, i) => total + count * (DENOMINATIONS[i] ?? 0),
       0,
     );
     expect(paid).toBe(amounts.reduce((a, b) => a + b, 0));
@@ -198,7 +201,7 @@ describe("HTML", () => {
   const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
   it("日とホールごとに並べ、印と金額を写す", () => {
-    const page = parse(toHtml(toEntries(SAMPLES)));
+    const page = parse(toHtml(toEntries(SAMPLES), ja));
     expect([...page.querySelectorAll("section h2")].map((e) => e.textContent)).toEqual([
       "1日目 12/29(火)",
       "2日目 12/30(水)",
@@ -223,7 +226,9 @@ describe("HTML", () => {
 
   it("名前とメモの HTML は、文字のまま出す", () => {
     const evil = "<img src=x onerror=alert(1)>\"'&</script>";
-    const page = parse(toHtml(toEntries([circle({ name: evil, circleName: evil, memo: evil })])));
+    const page = parse(
+      toHtml(toEntries([circle({ name: evil, circleName: evil, memo: evil })]), ja),
+    );
     expect(page.querySelectorAll("img")).toHaveLength(0);
     expect(page.querySelectorAll("script")).toHaveLength(1);
     expect(page.querySelector(".more p")?.textContent).toBe(evil);
@@ -233,7 +238,7 @@ describe("HTML", () => {
 
 describe("エクスポート", () => {
   it("テキストは、日とホールごとに見出しを付ける", () => {
-    expect(toText(toEntries(SAMPLES))).toMatchInlineSnapshot(`
+    expect(toText(toEntries(SAMPLES), ja)).toMatchInlineSnapshot(`
       "■ C109 1日目 12/29(火) 合計 1,000円
       【南2】
       ☐ 南2 c34b くじら🐋（海辺同好会） 1,000円
@@ -259,7 +264,7 @@ describe("エクスポート", () => {
   });
 
   it("CSV は、数式と区切り文字を無害にする", () => {
-    const csv = toCsv(toEntries([circle({ name: '=HYPERLINK("x")', memo: "a,b\nc" })]));
+    const csv = toCsv(toEntries([circle({ name: '=HYPERLINK("x")', memo: "a,b\nc" })]), ja);
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
     expect(csv).toContain('"a,b\nc"');
     expect(csv.startsWith("\uFEFF日,")).toBe(true);
@@ -293,6 +298,39 @@ describe("エクスポート", () => {
     '{"format":"oshinagaki-clip"}',
   ])("控えでないもの（%s）は読み込まない", (text) => {
     expect(fromJson(text)).toBeNull();
+  });
+});
+
+describe("英語のエクスポート", () => {
+  const entries = toEntries([
+    circle({
+      name: "Neko",
+      circleName: "Nekomanma",
+      placements: [placement({ consigned: true, amount: 1500 })],
+    }),
+  ]);
+  it("テキスト", () => {
+    expect(toText(entries, en)).toMatchInlineSnapshot(`
+      "■ C109 Day 3 12/31 (Thu) Total ¥1,500
+      [East Hall 2]
+      ☐ East 2 ネ03a Neko (Nekomanma) (Consigned) ¥1,500
+      "
+    `);
+  });
+  it("CSV", () => {
+    expect(toCsv(entries, en)).toMatchInlineSnapshot(`
+      "﻿Day,Date,Hall,Space,Creator,Circle name,ID,Priority,Visited,Consigned,Amount,Notes,Profile,Menus
+      Day 3,12/31 (Thu),East 2,ネ03a,Neko,Nekomanma,neko_yama,,,Consigned,1500,,https://x.com/neko_yama,
+      "
+    `);
+  });
+  it("HTML に日本語の文言が残らない。ブロックのかなは会場の表示なので残す", () => {
+    const page = new DOMParser().parseFromString(toHtml(entries, en), "text/html");
+    expect(page.documentElement.lang).toBe("en");
+    page.querySelector("script")?.remove();
+    const text = `${page.title} ${page.body.textContent}`.replaceAll("ネ03a", "");
+    expect(text).toContain("Nekomanma");
+    expect(text).not.toMatch(/[ぁ-んァ-ヶ一-龠、。（）]/);
   });
 });
 

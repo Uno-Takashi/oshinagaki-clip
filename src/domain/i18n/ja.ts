@@ -33,6 +33,7 @@ export const ja = {
   consigned: "委託",
   menu: "お品書き",
   menuOf: (name: string) => `${name}のお品書き`,
+  noImage: "画像なし",
   close: "閉じる",
   save: "保存",
 
@@ -138,6 +139,8 @@ export const ja = {
     copyText: "テキストをコピー",
     saveCsv: "CSVで保存",
     saveHtml: "HTMLで保存",
+    makingHtml: "HTMLを作っています…",
+    savedHtml: "HTMLを保存しました。",
     saveJson: "JSONで保存",
     loadJson: "JSONを読み込む",
     jsonFile: "JSON のファイル",

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type CirclesStore, useCircles } from "@/components/useCircles";
+import { type ImagesStore, useImages } from "@/components/useImages";
 import { useMessages } from "@/components/useMessages";
 import { circleId, type Entry, filterEntries, groupByHall, toEntries } from "@/domain/circle";
 import { CURRENT_EVENT, dateLabel, type Day } from "@/domain/event";
@@ -32,6 +33,7 @@ import { TotalButton } from "./TotalButton";
 
 interface Props {
   circles: CirclesStore;
+  images: ImagesStore;
   list: CircleList;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -49,9 +51,18 @@ function firstDay(entries: Entry[], today: string): Day {
   return current?.day ?? entries[0]?.placement.day ?? 1;
 }
 
-export function ListApp({ circles: store, list, settings, onSettings, today, onOpenTab }: Props) {
+export function ListApp({
+  circles: store,
+  images,
+  list,
+  settings,
+  onSettings,
+  today,
+  onOpenTab,
+}: Props) {
   const t = useMessages();
   const { loaded, circles } = useCircles(store);
+  const { loaded: imagesLoaded, thumbnails } = useImages(images);
   const [chosenDay, setChosenDay] = useState<Day | null>(null);
   const [query, setQuery] = useState("");
   const [pendingOnly, setPendingOnly] = useState(false);
@@ -75,7 +86,7 @@ export function ListApp({ circles: store, list, settings, onSettings, today, onO
     return () => clearTimeout(timer);
   }, [message]);
 
-  if (!loaded) return null;
+  if (!loaded || !imagesLoaded) return null;
 
   return (
     <Tabs
@@ -95,6 +106,7 @@ export function ListApp({ circles: store, list, settings, onSettings, today, onO
           <ExportMenu
             circles={circles}
             entries={entries}
+            images={images}
             onImport={list.importJson}
             onMessage={setMessage}
           />
@@ -179,6 +191,7 @@ export function ListApp({ circles: store, list, settings, onSettings, today, onO
                     <EntryRow
                       key={entry.key}
                       entry={entry}
+                      thumbnails={thumbnails}
                       onDone={(isDone) =>
                         void list.editPlacement(entry.circle.handle, entry.placement, {
                           done: isDone,
@@ -220,6 +233,7 @@ export function ListApp({ circles: store, list, settings, onSettings, today, onO
       {viewedEntry && (
         <MenuDialog
           entry={viewedEntry}
+          images={images}
           onAmount={(amount) =>
             void list.editPlacement(viewedEntry.circle.handle, viewedEntry.placement, { amount })
           }

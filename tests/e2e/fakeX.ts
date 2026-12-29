@@ -1,5 +1,7 @@
 import type { BrowserContext } from "@playwright/test";
 
+import { flatPicture, type Paint } from "./picture.ts";
+
 /**
  * 拡張機能が頼っている X の作りだけを写した、架空のページ（specs/001-circle-list/research.md の R4）。
  * 人もポストも架空。ポストのクリックでの移動、1 文字のショートカット、セルの transform も真似る。
@@ -83,18 +85,6 @@ const page = (
   document.addEventListener("keydown", (event) => { if (!event.target.closest("input, textarea")) window.shortcuts.push(event.key); });
 </script></body></html>`;
 
-/** お品書きの代わりの絵。色はポストごとに変える。 */
-export function picture(id: string): string {
-  const hue = [...id].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360;
-  const rows = [0, 1, 2]
-    .map(
-      (i) =>
-        `<rect x="60" y="${330 + i * 180}" width="150" height="150" rx="8" fill="hsl(${hue + i * 40} 55% 72%)"/><rect x="240" y="${350 + i * 180}" width="280" height="22" rx="4" fill="#5b4a3f"/><rect x="240" y="${395 + i * 180}" width="180" height="18" rx="4" fill="#b9a897"/>`,
-    )
-    .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900"><rect width="600" height="900" fill="#fffaf2"/><rect width="600" height="280" fill="hsl(${hue} 60% 62%)"/><text x="300" y="165" font-size="72" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">お品書き</text>${rows}</svg>`;
-}
-
 export const LIGHT = "rgb(255, 255, 255)";
 export const DARK = "rgb(0, 0, 0)";
 
@@ -102,11 +92,12 @@ export interface FakeXOptions {
   posts?: FakePost[];
   profiles?: FakeProfile[];
   background?: string;
+  paint?: Paint;
 }
 
 /** x.com への通信を、すべて架空のページに差し替える。 */
 export async function serveFakeX(context: BrowserContext, options: FakeXOptions): Promise<void> {
-  const { posts = [], profiles = [], background = LIGHT } = options;
+  const { posts = [], profiles = [], background = LIGHT, paint = flatPicture } = options;
   await context.route("https://x.com/**", (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/emoji.svg") {
@@ -123,10 +114,12 @@ export async function serveFakeX(context: BrowserContext, options: FakeXOptions)
       body: page(content, background),
     });
   });
-  await context.route("https://pbs.twimg.com/**", (route) =>
+  // 本物と同じく、ほかのサイトからの読み取りを許す。
+  await context.route("https://pbs.twimg.com/**", async (route) =>
     route.fulfill({
-      contentType: "image/svg+xml",
-      body: picture(new URL(route.request().url()).pathname.replace(/-\d+$/, "")),
+      contentType: "image/png",
+      headers: { "access-control-allow-origin": "*" },
+      body: await paint(new URL(route.request().url()).pathname.replace(/-\d+$/, "")),
     }),
   );
 }

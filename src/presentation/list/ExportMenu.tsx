@@ -16,13 +16,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { ImagesStore } from "@/components/useImages";
 import { useMessages } from "@/components/useMessages";
 import { type Circle, type Entry, toCsv, toHtml, toJson, toText } from "@/domain/circle";
 import { CURRENT_EVENT } from "@/domain/event";
+import { embedImages } from "@/infrastructure/imageFiles";
 
 interface Props {
   circles: Circle[];
   entries: Entry[];
+  images: ImagesStore;
   onImport: (text: string) => Promise<number | null>;
   onMessage: (message: string) => void;
 }
@@ -36,7 +39,7 @@ function download(name: string, type: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
+export function ExportMenu({ circles, entries, images, onImport, onMessage }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const t = useMessages();
   const empty = circles.length === 0;
@@ -47,6 +50,13 @@ export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
       () => onMessage(t.export.copied),
       () => onMessage(t.export.copyFailed),
     );
+  const saveHtml = async () => {
+    onMessage(t.export.makingHtml);
+    const urls = circles.flatMap((c) => c.menus.flatMap((menu) => menu.images));
+    const embedded = await embedImages(urls, images.full);
+    download(fileName("html"), "text/html;charset=utf-8", toHtml(entries, t, embedded));
+    onMessage(t.export.savedHtml);
+  };
   const read = async (file: File) => {
     const count = await onImport(await file.text());
     onMessage(count === null ? t.export.notOurs : t.export.loaded(count));
@@ -71,12 +81,7 @@ export function ExportMenu({ circles, entries, onImport, onMessage }: Props) {
             <SheetIcon />
             {t.export.saveCsv}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={empty}
-            onClick={() =>
-              download(fileName("html"), "text/html;charset=utf-8", toHtml(entries, t))
-            }
-          >
+          <DropdownMenuItem disabled={empty} onClick={() => void saveHtml()}>
             <ListChecksIcon />
             {t.export.saveHtml}
           </DropdownMenuItem>

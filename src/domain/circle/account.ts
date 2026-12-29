@@ -33,7 +33,14 @@ export function postUrl(handle: string, postId: string): string {
 }
 
 export const IMAGE_ORIGIN = "https://pbs.twimg.com/";
-const PIXIV_CARD = "https://embed.pixiv.net/artwork.php?illust_id=";
+export const PIXIV_CARD_ORIGIN = "https://embed.pixiv.net/";
+const PIXIV_CARD = `${PIXIV_CARD_ORIGIN}artwork.php?illust_id=`;
+
+/** X の画像は、大きさの違うものが用意されている。`small` は長い辺が 680px、`medium` は 1200px。 */
+const resized = (image: string, size: string) =>
+  image.startsWith(IMAGE_ORIGIN) ? image.replace("name=large", `name=${size}`) : image;
+export const smallImage = (image: string): string => resized(image, "small");
+export const mediumImage = (image: string): string => resized(image, "medium");
 
 /** 作品の画像は pixiv の外では表示できない。共有用に出ているカードの画像を使う。 */
 export const pixivCard = (number: string): string => `${PIXIV_CARD}${number}`;

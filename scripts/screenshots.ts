@@ -9,6 +9,7 @@ import { chromium } from "@playwright/test";
 
 import { type FakeWork, serveFakePixiv } from "../tests/e2e/fakePixiv.ts";
 import { DARK, type FakePost, LIGHT, serveFakeX } from "../tests/e2e/fakeX.ts";
+import { pictureSvg } from "../tests/e2e/picture.ts";
 import { SAMPLES } from "../tests/support/circles.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -57,6 +58,22 @@ const works: FakeWork[] = [
   { id: "20000003", title: "夕焼け", author: { id: "10000003", name: "うさぎ" } },
 ];
 
+// 文字の入ったお品書きの絵。拡張機能は SVG を縮められないので、先に PNG にする。
+const painter = await (await chromium.launch()).newPage({ viewport: { width: 600, height: 900 } });
+const painted = new Map<string, Promise<Buffer>>();
+let last: Promise<unknown> = Promise.resolve();
+const paint = (id: string): Promise<Buffer> => {
+  const known = painted.get(id);
+  if (known) return known;
+  const next = last.then(async () => {
+    await painter.setContent(`<style>body { margin: 0 }</style>${pictureSvg(id)}`);
+    return painter.screenshot();
+  });
+  last = next;
+  painted.set(id, next);
+  return next;
+};
+
 const context = await chromium.launchPersistentContext("", {
   channel: "chromium",
   locale: "ja-JP",
@@ -73,7 +90,7 @@ for (const [name, background] of [
   ["x-dark", DARK],
 ] as const) {
   await context.unrouteAll();
-  await serveFakeX(context, { posts, profiles, background });
+  await serveFakeX(context, { posts, profiles, background, paint });
   await page.goto("https://x.com/home");
   await page.getByRole("button", { name: /ねこやま.*リストに追加/ }).click();
   await page.getByRole("button", { name: /リスト済み/ }).waitFor();
@@ -82,7 +99,7 @@ for (const [name, background] of [
   await worker.evaluate(() => chrome.storage.local.clear());
 }
 
-await serveFakePixiv(context, { works });
+await serveFakePixiv(context, { works, paint });
 await page.setViewportSize({ width: 660, height: 330 });
 await page.goto("https://www.pixiv.net/tags/C109");
 await page.getByRole("button", { name: /ひつじ.*リストに追加/ }).click();
@@ -102,13 +119,20 @@ await worker.evaluate(
   (items) => chrome.storage.local.set(items),
   Object.fromEntries(SAMPLES.map((c) => [`circle:C109:${c.handle}`, c])),
 );
+/** 見えている画像が、どれも手元に保存されるまで待つ。 */
+const saved = () =>
+  page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLImageElement>("li img")].every(
+      (image) => image.src.startsWith("blob:") && image.complete,
+    ),
+  );
 await page.clock.setFixedTime("2026-12-31T09:00:00+09:00");
 await page.setViewportSize({ width: 400, height: 860 });
 for (const colorScheme of ["light", "dark"] as const) {
   await page.emulateMedia({ colorScheme });
   await page.goto(list);
   await page.getByRole("listitem").first().waitFor();
-  await page.waitForLoadState("networkidle");
+  await saved();
   await page.screenshot({ path: shot(`list-${colorScheme}`) });
 }
 await page.emulateMedia({ colorScheme: "light" });
@@ -141,6 +165,7 @@ await page.setViewportSize({ width: 1120, height: 720 });
 await page.goto("about:blank");
 await page.goto(`${list}#tab`);
 await page.getByRole("listitem").first().waitFor();
-await page.waitForLoadState("networkidle");
+await saved();
 await page.screenshot({ path: shot("list-wide") });
 await context.close();
+await painter.context().browser()?.close();

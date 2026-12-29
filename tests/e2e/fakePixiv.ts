@@ -1,6 +1,6 @@
 import type { BrowserContext } from "@playwright/test";
 
-import { picture } from "./fakeX.ts";
+import { flatPicture, type Paint } from "./picture.ts";
 
 /**
  * 拡張機能が頼っている pixiv の作りだけを写した、架空のページ（specs/002-pixiv-and-budget/research.md の R2）。
@@ -71,12 +71,13 @@ export interface FakePixivOptions {
   users?: FakeUser[];
   dark?: boolean;
   signedIn?: boolean;
+  paint?: Paint;
 }
 
 /** pixiv への通信を、すべて架空のページに差し替える。 */
 export async function serveFakePixiv(
   context: BrowserContext,
-  { works = [], users = [], dark = false, signedIn = false }: FakePixivOptions,
+  { works = [], users = [], dark = false, signedIn = false, paint = flatPicture }: FakePixivOptions,
 ): Promise<void> {
   const routes: Record<string, { content: string; bio: string }> = {
     ...Object.fromEntries(
@@ -104,10 +105,11 @@ export async function serveFakePixiv(
       body: page(head, content, dark, routes),
     });
   });
-  await context.route("https://embed.pixiv.net/**", (route) =>
+  // 本物と同じく、読み取りの許可（CORS）は付けない。
+  await context.route("https://embed.pixiv.net/**", async (route) =>
     route.fulfill({
-      contentType: "image/svg+xml",
-      body: picture(new URL(route.request().url()).searchParams.get("illust_id") ?? ""),
+      contentType: "image/png",
+      body: await paint(new URL(route.request().url()).searchParams.get("illust_id") ?? ""),
     }),
   );
 }

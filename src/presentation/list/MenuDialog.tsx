@@ -2,20 +2,38 @@ import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-reac
 import { useState } from "react";
 
 import { AmountInput } from "@/components/AmountInput";
+import { Picture } from "@/components/Picture";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { type ImagesStore, useFullImage } from "@/components/useImages";
 import { useMessages } from "@/components/useMessages";
 import { type Entry, isPixiv, placementLabel, postUrl } from "@/domain/circle";
 
 interface Props {
   entry: Entry;
+  images: ImagesStore;
   onAmount: (amount: number) => void;
   onClose: () => void;
   onRemove: (postId: string) => void;
 }
 
+function MenuImage({ images, url, alt }: { images: ImagesStore; url: string; alt: string }) {
+  const src = useFullImage(images, url);
+  // 手元を調べる一瞬も、同じ場所を取っておく。
+  if (!src) return <div className="min-h-0" />;
+  return (
+    <Picture src={src} alt={alt} className="mx-auto max-h-full min-h-0 rounded-md object-contain" />
+  );
+}
+
 /** お品書きを大きく見る。複数のポストの画像を、続けてめくれる。 */
-export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, onRemove }: Props) {
+export function MenuDialog({
+  entry: { circle, placement },
+  images,
+  onAmount,
+  onClose,
+  onRemove,
+}: Props) {
   const pages = circle.menus.flatMap((menu) => menu.images.map((image) => ({ menu, image })));
   const [index, setIndex] = useState(0);
   const t = useMessages();
@@ -34,11 +52,7 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
               ` ・ ${new Intl.DateTimeFormat(t.lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(menu.postedAt))} `}
           </DialogDescription>
         </div>
-        <img
-          src={image}
-          alt={t.screen.imageOf(circle.name, index + 1)}
-          className="mx-auto max-h-full min-h-0 rounded-md object-contain"
-        />
+        <MenuImage images={images} url={image} alt={t.screen.imageOf(circle.name, index + 1)} />
         <div className="flex flex-wrap items-center gap-2">
           {pages.length > 1 && (
             <div className="flex items-center gap-1">

@@ -1,6 +1,8 @@
 import { ImagesIcon, PencilIcon, StarIcon } from "lucide-react";
 
 import { AmountInput } from "@/components/AmountInput";
+import { NoImage } from "@/components/NoImage";
+import { Picture } from "@/components/Picture";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,10 +15,13 @@ import {
   placementLabel,
   postUrl,
   profileUrl,
+  smallImage,
 } from "@/domain/circle";
 
 interface Props {
   entry: Entry;
+  /** 手元にある小さい画像。 */
+  thumbnails: ReadonlyMap<string, string>;
   onDone: (done: boolean) => void;
   onAmount: (amount: number) => void;
   onStar: (starred: boolean) => void;
@@ -26,6 +31,7 @@ interface Props {
 
 export function EntryRow({
   entry: { circle, placement },
+  thumbnails,
   onDone,
   onAmount,
   onStar,
@@ -99,37 +105,41 @@ export function EntryRow({
           </span>
         </div>
       </div>
-      {menu &&
-        (thumbnail ? (
-          <button
-            type="button"
-            className="relative size-20 cursor-zoom-in overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            onClick={onShowMenus}
-          >
-            <img
-              src={thumbnail.replace("name=large", "name=small")}
-              alt={t.screen.showMenu(name)}
-              loading="lazy"
-              className="size-full object-cover object-top"
-            />
-            {imageCount > 1 && (
-              <span className="absolute right-1 bottom-1 flex items-center gap-0.5 rounded-sm bg-black/75 px-1 text-xs text-white">
-                <ImagesIcon className="size-3" />
-                {imageCount}
-                <span className="sr-only">{t.screen.images}</span>
-              </span>
-            )}
-          </button>
-        ) : (
-          <a
-            className="text-xs underline"
-            href={postUrl(handle, menu.postId)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.menu}
-          </a>
-        ))}
+      {thumbnail ? (
+        <button
+          type="button"
+          className="relative size-20 cursor-zoom-in overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={onShowMenus}
+        >
+          <Picture
+            src={thumbnails.get(thumbnail) ?? smallImage(thumbnail)}
+            alt={t.screen.showMenu(name)}
+            loading="lazy"
+            className="size-full object-cover object-top"
+          />
+          {imageCount > 1 && (
+            <span className="absolute right-1 bottom-1 flex items-center gap-0.5 rounded-sm bg-black/75 px-1 text-xs text-white">
+              <ImagesIcon className="size-3" />
+              {imageCount}
+              <span className="sr-only">{t.screen.images}</span>
+            </span>
+          )}
+        </button>
+      ) : (
+        <div className="flex w-20 flex-col items-center gap-1">
+          <NoImage className="h-20 rounded-md border border-dashed" />
+          {menu && (
+            <a
+              className="text-xs underline"
+              href={postUrl(handle, menu.postId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t.menu}
+            </a>
+          )}
+        </div>
+      )}
     </li>
   );
 }

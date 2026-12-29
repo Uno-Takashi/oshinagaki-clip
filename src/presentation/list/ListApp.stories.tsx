@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 
 import { createCircleList } from "@/application/circleList";
 import { createCirclesStore } from "@/components/useCircles";
+import { createImagesStore } from "@/components/useImages";
 import type { Circle } from "@/domain/circle";
 import { DEFAULT_SETTINGS } from "@/domain/settings";
 
 import { SAMPLES } from "../../../tests/support/circles";
+import { memoryImageRepository } from "../../../tests/support/memoryImageRepository";
 import { memoryRepository } from "../../../tests/support/memoryRepository";
 import { ListApp } from "./ListApp";
 
@@ -27,10 +29,11 @@ interface SceneProps {
 }
 
 function Scene({ circles, today, sidePanel }: SceneProps) {
-  const { store, list } = useMemo(() => {
+  const { store, images, list } = useMemo(() => {
     const repository = memoryRepository(circles);
     return {
       store: createCirclesStore(repository),
+      images: createImagesStore(memoryImageRepository()),
       list: createCircleList(repository),
     };
   }, [circles]);
@@ -39,6 +42,7 @@ function Scene({ circles, today, sidePanel }: SceneProps) {
   return (
     <ListApp
       circles={store}
+      images={images}
       list={list}
       settings={settings}
       onSettings={(change) => setSettings({ ...settings, ...change })}

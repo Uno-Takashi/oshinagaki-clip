@@ -44,6 +44,7 @@ export const en: Messages = {
   consigned: "Consigned",
   menu: "Menu",
   menuOf: (name) => `Menu of ${name}`,
+  noImage: "No image",
   close: "Close",
   save: "Save",
 
@@ -145,6 +146,8 @@ export const en: Messages = {
     copyText: "Copy as text",
     saveCsv: "Save as CSV",
     saveHtml: "Save as HTML",
+    makingHtml: "Making the HTML file…",
+    savedHtml: "Saved the HTML file.",
     saveJson: "Save as JSON",
     loadJson: "Load JSON",
     jsonFile: "JSON file",

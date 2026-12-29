@@ -12,7 +12,9 @@
     // パッケージとブラウザはコンテナ専用にする（ホストのものとは OS が違う）。
     "source=oshinagaki-clip-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
     "source=oshinagaki-clip-pnpm-store,target=/home/vscode/.local/share/pnpm,type=volume",
-    "source=oshinagaki-clip-playwright,target=/home/vscode/.cache/ms-playwright,type=volume"
+    "source=oshinagaki-clip-playwright,target=/home/vscode/.cache/ms-playwright,type=volume",
+    // E2E のブラウザの保存先。小さな書き込みが多く、仮想ディスクの上では詰まる。
+    "type=tmpfs,target=/tmp"
   ],
 
   "features": {

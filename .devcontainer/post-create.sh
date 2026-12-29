@@ -25,6 +25,15 @@ echo "==> パッケージ"
 pnpm install --frozen-lockfile
 
 echo "==> Chromium と、その動作に要るライブラリ"
-pnpm exec playwright install --with-deps chromium
+# apt の取得は、ときどき途中で切れる。3 回まで試す。
+for attempt in 1 2 3; do
+  if pnpm exec playwright install --with-deps chromium; then
+    break
+  elif [[ $attempt -eq 3 ]]; then
+    echo "Chromium を入れられませんでした。後で「pnpm exec playwright install --with-deps chromium」を試してください。" >&2
+    exit 1
+  fi
+  sleep 5
+done
 
 echo "==> 完了: pnpm check、pnpm test:e2e、pnpm storybook"

@@ -32,7 +32,6 @@ export interface ComiketEvent {
   /** 例: "冬コミ" */
   nickname: string;
   year: number;
-  hours: string;
   days: readonly EventDay[];
   /** 歩く順。 */
   halls: readonly Hall[];

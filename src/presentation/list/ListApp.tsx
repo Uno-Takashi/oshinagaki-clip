@@ -147,7 +147,7 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
             {all.length === 0 && <NoCircles day={value} />}
             {all.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                {all.length}件中 {done}件まわった ・ サークルは {CURRENT_EVENT.hours}
+                {all.length}件中 {done}件まわった
               </p>
             )}
             {all.length > 0 && halls.length === 0 && <p>当てはまるサークルがありません。</p>}

@@ -10,7 +10,6 @@ export const C109: ComiketEvent = {
   number: 109,
   nickname: "冬コミ",
   year: 2026,
-  hours: "10:30〜16:00",
   days: [
     { day: 1, monthDay: "12-29", weekday: "火" },
     { day: 2, monthDay: "12-30", weekday: "水" },

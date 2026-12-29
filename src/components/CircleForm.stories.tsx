@@ -36,8 +36,8 @@ export const Notes: Story = {
 };
 export const Edit: Story = {
   args: {
-    drafts: [toDraft(placement({ day: 1 })), toDraft(placement({ consigned: true }))],
-    memo: "新刊セット 1500円",
+    drafts: [toDraft(placement({ day: 1, amount: 1500 })), toDraft(placement({ consigned: true }))],
+    memo: "新刊セット",
     submitLabel: "保存",
     onRemove: () => undefined,
   },

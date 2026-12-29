@@ -11,6 +11,8 @@ export interface Placement {
   consigned: boolean;
   /** 回った。 */
   done: boolean;
+  /** 使う金額（円）。0 は、まだ入れていない。 */
+  amount: number;
 }
 
 /** お品書きのポストか作品。 */

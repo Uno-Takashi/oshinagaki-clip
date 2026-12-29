@@ -2,6 +2,7 @@ import { AREAS, CURRENT_EVENT } from "../event";
 
 import { isAccount, isMenuImage, isPostId } from "./account";
 import { mergeMenus, mergePlacements } from "./circle";
+import { MAX_AMOUNT } from "./money";
 import type { Circle, Menu, Placement } from "./types";
 
 type Fields = Record<string, unknown>;
@@ -9,6 +10,12 @@ const isObject = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isDate = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
+
+/** 前の版で保存したものには無いので、読めなければ 0 にする。 */
+const toAmount = (value: unknown): number =>
+  typeof value === "number" && Number.isInteger(value) && value > 0 && value <= MAX_AMOUNT
+    ? value
+    : 0;
 
 function toPlacement(value: unknown): Placement | null {
   if (!isObject(value)) return null;
@@ -30,6 +37,7 @@ function toPlacement(value: unknown): Placement | null {
     side,
     consigned: value["consigned"] === true,
     done: value["done"] === true,
+    amount: toAmount(value["amount"]),
   };
 }
 

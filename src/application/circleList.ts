@@ -12,6 +12,7 @@ import {
 import type { CircleRepository } from "./ports";
 
 export type CircleEdit = Partial<Pick<Circle, "name" | "placements" | "memo" | "starred">>;
+export type PlacementEdit = Partial<Pick<Placement, "done" | "amount">>;
 
 /** リストへの操作。ページのボタンとリストの画面が共有する。 */
 export function createCircleList(
@@ -38,17 +39,20 @@ export function createCircleList(
         const sides = new Map(edit.placements.map((p) => [placementKey(p), p]));
         const placements = mergePlacements(kept, edit.placements).map((p) => {
           const wanted = sides.get(placementKey(p));
-          return wanted ? { ...p, side: wanted.side, consigned: wanted.consigned } : p;
+          if (!wanted) return p;
+          const { side, consigned, amount } = wanted;
+          return { ...p, side, consigned, amount };
         });
         return { ...circle, ...edit, placements };
       });
     },
 
-    async setDone(handle: string, placement: Placement, done: boolean): Promise<void> {
+    /** 1 か所の印か金額を変える。 */
+    async editPlacement(handle: string, placement: Placement, edit: PlacementEdit): Promise<void> {
       const key = placementKey(placement);
       await update(handle, (circle) => ({
         ...circle,
-        placements: circle.placements.map((p) => (placementKey(p) === key ? { ...p, done } : p)),
+        placements: circle.placements.map((p) => (placementKey(p) === key ? { ...p, ...edit } : p)),
       }));
     },
 

@@ -73,10 +73,13 @@ test("プロフィールには、いつも出す", async ({ context, page, store
   await page.getByLabel("ホール").selectOption("西2");
   await page.getByLabel("ブロック").selectOption("あ");
   await page.getByLabel("番号").fill("73");
+  await page.getByLabel("金額").fill("1500");
   await page.getByRole("button", { name: "追加", exact: true }).click();
   await expect
     .poll(stored)
-    .toMatchObject([{ handle: "pixiv:10000002", name: "くじら", placements: [{ block: "あ" }] }]);
+    .toMatchObject([
+      { handle: "pixiv:10000002", name: "くじら", placements: [{ block: "あ", amount: 1500 }] },
+    ]);
 });
 
 test("読み込み直さずに移っても、前の人の名前を使わない", async ({ context, page }) => {

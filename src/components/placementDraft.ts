@@ -12,6 +12,7 @@ export interface PlacementDraft {
   number: string;
   side: Side;
   consigned: boolean;
+  amount: number;
 }
 
 let count = 0;
@@ -32,6 +33,7 @@ export function toDraft(
     number: p.number === undefined ? "" : String(p.number).padStart(2, "0"),
     side: p.side ?? "",
     consigned: p.consigned ?? false,
+    amount: "amount" in p ? (p.amount ?? 0) : 0,
   };
 }
 
@@ -47,8 +49,8 @@ function parts(draft: PlacementDraft): { area: Area; hall: number; number: numbe
 export function fromDraft(draft: PlacementDraft): Placement | null {
   const known = parts(draft);
   if (!known || draft.day === null) return null;
-  const { block, side, consigned, day } = draft;
-  return { ...known, day, block, side, consigned, done: false };
+  const { block, side, consigned, day, amount } = draft;
+  return { ...known, day, block, side, consigned, amount, done: false };
 }
 
 /** 公式の配置表と合わないときの一言。保存は止めない。 */

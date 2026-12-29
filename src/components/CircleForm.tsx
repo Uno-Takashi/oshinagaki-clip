@@ -108,7 +108,7 @@ export function CircleForm({
         <Textarea
           id={`${id}-memo`}
           className="min-h-12"
-          placeholder="新刊セット 1000円 など"
+          placeholder="新刊セット など"
           value={value.memo}
           onChange={(event) => setValue({ ...value, memo: event.target.value })}
         />

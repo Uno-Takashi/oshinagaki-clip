@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { createCircleList } from "@/application/circleList";
 import {
+  cashFor,
+  DENOMINATIONS,
   findCircle,
   fromJson,
+  parseAmount,
   readCandidate,
   toCircle,
   toCsv,
@@ -131,6 +134,46 @@ describe("リスト", () => {
   });
 });
 
+describe("金額", () => {
+  it.each([
+    ["1500", 1500],
+    ["１，５００円", 1500],
+    ["¥ 1,500", 1500],
+    ["", 0],
+    ["1500.5", null],
+    ["-100", null],
+    ["千円", null],
+    ["1000000", null],
+  ])("%s を読む", (text, expected) => {
+    expect(parseAmount(text)).toBe(expected);
+  });
+
+  it("枚数は、合計ではなく 1 件ずつ崩して足す", () => {
+    expect(cashFor([1500, 800, 500])).toEqual([1, 3, 3, 0, 0, 0, 0]);
+    expect(cashFor([2800])).toEqual([2, 1, 3, 0, 0, 0, 0]);
+    expect(cashFor([])).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("枚数の金額は、いつも合計と一致する", () => {
+    const amounts = Array.from({ length: 200 }, (_, i) => (i * 7919) % 20_000);
+    const paid = cashFor(amounts).reduce(
+      (total, count, i) => total + count * (DENOMINATIONS[i]?.value ?? 0),
+      0,
+    );
+    expect(paid).toBe(amounts.reduce((a, b) => a + b, 0));
+  });
+
+  it("追加や読み込みで、手元の金額を失わない", async () => {
+    const repository = memoryRepository([circle({ placements: [placement({ amount: 500 })] })]);
+    const list = createCircleList(repository, () => NOW);
+    await list.add({ handle: "neko_yama", name: "ねこ", placements: [placement()], menu: null });
+    await list.importJson(toJson([circle({ placements: [placement({ amount: 900 })] })], NOW));
+    expect(await repository.list()).toMatchObject([{ placements: [{ amount: 500 }] }]);
+    await list.edit("neko_yama", { placements: [placement({ amount: 0 })] });
+    expect(await repository.list()).toMatchObject([{ placements: [{ amount: 0 }] }]);
+  });
+});
+
 describe("X と pixiv の同じサークル", () => {
   const saved = [circle({ placements: [placement({ side: "ab" })] })];
   it("別のサイトなら、スペースが重なれば同じとみなす", () => {
@@ -149,23 +192,23 @@ describe("X と pixiv の同じサークル", () => {
 describe("書き出し", () => {
   it("テキストは、日とホールごとに見出しを付ける", () => {
     expect(toText(toEntries(SAMPLES))).toMatchInlineSnapshot(`
-      "■ C109 1日目 12/29(火)
+      "■ C109 1日目 12/29(火) 合計 1,000円
       【南2】
-      ☐ 南2 c34b くじら商会（海辺同好会）
+      ☐ 南2 c34b くじら商会（海辺同好会） 1,000円
 
       ■ C109 2日目 12/30(水)
       【西2】
       ☐ 西2 あ73a うさぎ
 
-      ■ C109 3日目 12/31(木)
+      ■ C109 3日目 12/31(木) 合計 2,800円
       【東1】
       ☑ 東1 ア19ab くじら商会（海辺同好会）
       【東2】
-      ☐ 東2 ア47ab きつねうどん部
-      ☐ 東2 ネ03a ★ねこやま🐾
-          新刊セット 1500円 / 売り切れ注意
+      ☐ 東2 ア47ab きつねうどん部 500円
+      ☐ 東2 ネ03a ★ねこやま🐾 1,500円
+          新刊セット / 売り切れ注意
       【東7】
-      ☐ 東7 A26a たぬき印刷所
+      ☐ 東7 A26a たぬき印刷所 800円
       【西1】
       ☐ 西1 め35ab ひつじ（委託）
           既刊だけ
@@ -212,6 +255,17 @@ describe("書き出し", () => {
 });
 
 describe("保存されたものの検査", () => {
+  it("金額の無い、前の版のものも読む", () => {
+    const placements = circle().placements.map(({ amount: __, ...p }) => p);
+    expect(toCircle({ ...circle(), placements })).toEqual(circle());
+  });
+
+  it.each([-1, 1.5, 1_000_000, "500", null])("金額が %s なら、入れていないものとする", (amount) => {
+    expect(
+      toCircle({ ...circle(), placements: [{ ...placement(), amount }] })?.placements[0]?.amount,
+    ).toBe(0);
+  });
+
   it.each([
     ["ID が不正", { handle: "../evil" }],
     ["ほかの開催", { event: "C107" }],

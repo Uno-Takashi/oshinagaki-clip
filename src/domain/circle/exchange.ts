@@ -3,6 +3,7 @@ import { type ComiketEvent, CURRENT_EVENT, dateLabel, dayLabel } from "../event"
 import { postUrl, profileUrl } from "./account";
 import { spaceLabel } from "./circle";
 import { type Entry, groupByHall } from "./list";
+import { sum, yen } from "./money";
 import type { Circle } from "./types";
 import { toCircle } from "./validate";
 
@@ -13,19 +14,22 @@ export function toText(entries: Entry[], event: ComiketEvent = CURRENT_EVENT): s
   const days = event.days.flatMap(({ day }) => {
     const halls = groupByHall(entries, day);
     if (halls.length === 0) return [];
+    const total = sum(halls.flatMap((h) => h.entries.map((e) => e.placement.amount)));
     const body = halls.map(({ hall, entries: rows }) =>
       [
         `【${hall}】`,
         ...rows.map(({ circle, placement }) => {
           const mark = placement.done ? "☑" : "☐";
           const star = circle.starred ? "★" : "";
+          const amount = placement.amount > 0 ? ` ${yen(placement.amount)}` : "";
           const consigned = placement.consigned ? "（委託）" : "";
           const memo = circle.memo ? `\n    ${circle.memo.replace(/\n+/g, " / ")}` : "";
-          return `${mark} ${spaceLabel(placement)} ${star}${circle.name}${consigned}${memo}`;
+          return `${mark} ${spaceLabel(placement)} ${star}${circle.name}${consigned}${amount}${memo}`;
         }),
       ].join("\n"),
     );
-    return [`■ ${event.id} ${dayLabel(day)} ${dateLabel(event, day)}\n${body.join("\n")}`];
+    const heading = `■ ${event.id} ${dayLabel(day)} ${dateLabel(event, day)}`;
+    return [`${heading}${total > 0 ? ` 合計 ${yen(total)}` : ""}\n${body.join("\n")}`];
   });
   return `${days.join("\n\n")}\n`;
 }
@@ -46,6 +50,7 @@ const COLUMNS = [
   "優先",
   "済",
   "委託",
+  "金額",
   "メモ",
   "プロフィール",
   "お品書き",
@@ -62,6 +67,7 @@ export function toCsv(entries: Entry[], event: ComiketEvent = CURRENT_EVENT): st
     circle.starred ? "★" : "",
     p.done ? "済" : "",
     p.consigned ? "委託" : "",
+    p.amount > 0 ? String(p.amount) : "",
     circle.memo,
     profileUrl(circle.handle),
     circle.menus.map((menu) => postUrl(circle.handle, menu.postId)).join(" "),

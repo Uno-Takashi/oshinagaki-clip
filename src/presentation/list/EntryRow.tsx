@@ -1,5 +1,6 @@
 import { ImagesIcon, PencilIcon, StarIcon } from "lucide-react";
 
+import { AmountInput } from "@/components/AmountInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +16,7 @@ import {
 interface Props {
   entry: Entry;
   onDone: (done: boolean) => void;
+  onAmount: (amount: number) => void;
   onStar: (starred: boolean) => void;
   onEdit: () => void;
   onShowMenus: () => void;
@@ -23,6 +25,7 @@ interface Props {
 export function EntryRow({
   entry: { circle, placement },
   onDone,
+  onAmount,
   onStar,
   onEdit,
   onShowMenus,
@@ -89,6 +92,13 @@ export function EntryRow({
           >
             <PencilIcon className="text-muted-foreground" />
           </Button>
+          <span className="ms-auto">
+            <AmountInput
+              label={`${name}の金額（円）`}
+              value={placement.amount}
+              onChange={onAmount}
+            />
+          </span>
         </div>
       </div>
       {menu &&

@@ -9,6 +9,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CURRENT_EVENT, dayLabel, type Side } from "@/domain/event";
 
+import { AmountInput } from "./AmountInput";
 import { fromDraft, HALLS, layoutHint, type PlacementDraft } from "./placementDraft";
 
 const SIDES: Side[] = ["a", "b", "ab"];
@@ -151,6 +152,11 @@ export function PlacementFields({ title, draft, showMissing, onChange, onRemove 
           </Button>
         )}
       </div>
+      <AmountInput
+        label="金額（円）"
+        value={draft.amount}
+        onChange={(amount) => onChange({ ...draft, amount })}
+      />
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </fieldset>
   );

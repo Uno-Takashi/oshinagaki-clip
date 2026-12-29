@@ -9,6 +9,7 @@ export const placement = (over: Partial<Placement> = {}): Placement => ({
   side: "a",
   consigned: false,
   done: false,
+  amount: 0,
   ...over,
 });
 
@@ -39,8 +40,8 @@ export const SAMPLES: Circle[] = [
   circle({
     name: "ねこやま🐾",
     menus: [menu("2000000000000000001", 2), menu("1999999999999999999", 1)],
-    placements: [placement()],
-    memo: "新刊セット 1500円\n売り切れ注意",
+    placements: [placement({ amount: 1500 })],
+    memo: "新刊セット\n売り切れ注意",
     starred: true,
   }),
   circle({
@@ -54,6 +55,7 @@ export const SAMPLES: Circle[] = [
         block: "c",
         number: 34,
         side: "b",
+        amount: 1000,
       }),
       placement({ hall: 1, block: "ア", number: 19, side: "ab", done: true }),
     ],
@@ -62,7 +64,7 @@ export const SAMPLES: Circle[] = [
   circle({
     handle: "tanuki_d",
     name: "たぬき印刷所",
-    placements: [placement({ area: "東", hall: 7, block: "A", number: 26 })],
+    placements: [placement({ area: "東", hall: 7, block: "A", number: 26, amount: 800 })],
     menus: [menu("2000000000000000005", 4)],
   }),
   circle({
@@ -83,7 +85,7 @@ export const SAMPLES: Circle[] = [
   circle({
     handle: "kitsune_k",
     name: "きつねうどん部",
-    placements: [placement({ hall: 2, block: "ア", number: 47, side: "ab" })],
+    placements: [placement({ hall: 2, block: "ア", number: 47, side: "ab", amount: 500 })],
     menus: [menu("2000000000000000007", 1)],
   }),
   circle({

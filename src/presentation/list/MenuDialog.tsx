@@ -1,12 +1,14 @@
 import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import { useState } from "react";
 
+import { AmountInput } from "@/components/AmountInput";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { type Entry, isPixiv, placementLabel, postUrl } from "@/domain/circle";
 
 interface Props {
   entry: Entry;
+  onAmount: (amount: number) => void;
   onClose: () => void;
   onRemove: (postId: string) => void;
 }
@@ -14,7 +16,7 @@ interface Props {
 const dateFormat = new Intl.DateTimeFormat("ja", { dateStyle: "medium", timeStyle: "short" });
 
 /** お品書きを大きく見る。複数のポストの画像を、続けてめくれる。 */
-export function MenuDialog({ entry: { circle, placement }, onClose, onRemove }: Props) {
+export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, onRemove }: Props) {
   const pages = circle.menus.flatMap((menu) => menu.images.map((image) => ({ menu, image })));
   const [index, setIndex] = useState(0);
   const page = pages[Math.min(index, pages.length - 1)];
@@ -71,6 +73,11 @@ export function MenuDialog({ entry: { circle, placement }, onClose, onRemove }: 
             <ExternalLinkIcon />
             {isPixiv(menu.postId) ? "作品を開く" : "ポストを開く"}
           </a>
+          <AmountInput
+            label={`${circle.name}の金額（円）`}
+            value={placement.amount}
+            onChange={onAmount}
+          />
           <Button
             variant="ghost"
             className="ms-auto text-muted-foreground"

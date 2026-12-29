@@ -25,6 +25,7 @@ import { CURRENT_EVENT, dateLabel, type Day, dayLabel } from "@/domain/event";
 import { EntryRow } from "./EntryRow";
 import { ExportMenu } from "./ExportMenu";
 import { MenuDialog } from "./MenuDialog";
+import { TotalButton } from "./TotalButton";
 
 interface Props {
   circles: CirclesStore;
@@ -58,6 +59,7 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
     [entries, query, pendingOnly],
   );
   const day = chosenDay ?? firstDay(entries, today);
+  const ofDay = entries.filter((entry) => entry.placement.day === day);
   const editedCircle = circles.find((circle) => circleId(circle.handle) === editing);
   const viewedEntry = entries.find((entry) => entry.key === viewing);
 
@@ -134,6 +136,14 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
             まだのみ
           </Label>
         </div>
+        {ofDay.length > 0 && (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              {ofDay.length}件中 {ofDay.filter((e) => e.placement.done).length}件まわった
+            </p>
+            <TotalButton entries={entries} day={day} />
+          </div>
+        )}
       </header>
 
       <output className="block px-3 text-sm not-empty:pt-3">{message}</output>
@@ -141,15 +151,9 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
       {CURRENT_EVENT.days.map(({ day: value }) => {
         const halls = groupByHall(shown, value);
         const all = entries.filter((e) => e.placement.day === value);
-        const done = all.filter((e) => e.placement.done).length;
         return (
           <TabsContent key={value} value={value} className="flex flex-col gap-4 px-3 pt-3 pb-6">
             {all.length === 0 && <NoCircles day={value} />}
-            {all.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {all.length}件中 {done}件まわった
-              </p>
-            )}
             {all.length > 0 && halls.length === 0 && <p>当てはまるサークルがありません。</p>}
             {halls.map(({ hall, entries: rows }) => (
               <section key={hall} aria-label={hall} className="flex flex-col gap-2">
@@ -165,7 +169,12 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
                       key={entry.key}
                       entry={entry}
                       onDone={(isDone) =>
-                        void list.setDone(entry.circle.handle, entry.placement, isDone)
+                        void list.editPlacement(entry.circle.handle, entry.placement, {
+                          done: isDone,
+                        })
+                      }
+                      onAmount={(amount) =>
+                        void list.editPlacement(entry.circle.handle, entry.placement, { amount })
                       }
                       onStar={(starred) => void list.edit(entry.circle.handle, { starred })}
                       onEdit={() => setEditing(circleId(entry.circle.handle))}
@@ -199,6 +208,9 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
       {viewedEntry && (
         <MenuDialog
           entry={viewedEntry}
+          onAmount={(amount) =>
+            void list.editPlacement(viewedEntry.circle.handle, viewedEntry.placement, { amount })
+          }
           onClose={() => setViewing(null)}
           onRemove={(postId) => void list.removeMenu(viewedEntry.circle.handle, postId)}
         />

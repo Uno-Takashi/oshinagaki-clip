@@ -21,7 +21,7 @@ export const placementKey = (p: Placement): string =>
 export function toPlacement(p: ParsedPlacement): Placement | null {
   const { day, area, hall, block, number, side, consigned } = p;
   if (day === null || area === null || hall === null || block === null) return null;
-  return { day, area, hall, block, number, side, consigned, done: false };
+  return { day, area, hall, block, number, side, consigned, done: false, amount: 0 };
 }
 
 /** 歩く順: 日 → ホール → ブロック → 番号 → a/b。 */
@@ -63,7 +63,7 @@ export function findCircle(
   );
 }
 
-/** 同じ場所を 1 つにまとめて並べる。`done` と a/b は失わない。 */
+/** 同じ場所を 1 つにまとめて並べる。`done`・金額・a/b は失わない。 */
 export function mergePlacements(known: Placement[], added: Placement[]): Placement[] {
   const merged = new Map(known.map((p) => [placementKey(p), p]));
   for (const p of added) {
@@ -75,6 +75,7 @@ export function mergePlacements(known: Placement[], added: Placement[]): Placeme
             ...same,
             side: p.side.length > same.side.length ? p.side : same.side,
             done: same.done || p.done,
+            amount: same.amount || p.amount,
           }
         : p,
     );
@@ -118,7 +119,7 @@ export function register(known: Circle | null, added: Registration, now: string)
   };
 }
 
-/** 控えを読み込んだとき、同じサークルを 1 件にまとめる。メモは、手元に無いときだけ控えのものを使う。 */
+/** 控えを読み込んだとき、同じサークルを 1 件にまとめる。メモと金額は、手元に無いときだけ控えのものを使う。 */
 export function mergeCircles(known: Circle, imported: Circle): Circle {
   return {
     ...known,

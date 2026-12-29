@@ -88,6 +88,58 @@ test("編集で、場所を増やせる", async ({ openList, stored }) => {
   ]);
 });
 
+test("金額を入れると合計が出て、押すとおつりの出ない枚数が分かる", async ({ openList, stored }) => {
+  const page = await openList([
+    circle(),
+    circle({ handle: "kujira", name: "くじら", placements: [placement({ number: 4 })] }),
+    circle({ handle: "tanuki", name: "たぬき", placements: [placement({ number: 5 })] }),
+    circle({ handle: "usagi", name: "うさぎ", placements: [placement({ day: 1, amount: 700 })] }),
+  ]);
+  const amount = (name: string) => page.getByLabel(`${name}の金額（円）`);
+  await amount("ねこやま").fill("1500");
+  await expect(page.getByRole("button", { name: "合計 1,500円" })).toBeVisible();
+  await amount("くじら").fill("８００");
+  await amount("たぬき").fill("500円");
+  await expect(amount("ねこやま")).toHaveValue("1,500");
+  await page.getByRole("button", { name: "合計 2,800円" }).click();
+  await expect(page.getByRole("dialog").getByRole("row")).toHaveText([
+    /3日目\s*全日/,
+    /千円札\s*1枚\s*1枚/,
+    /500円玉\s*3枚\s*4枚/,
+    /100円玉\s*3枚\s*5枚/,
+    /合計\s*2,800円\s*3,500円/,
+  ]);
+  await page.keyboard.press("Escape");
+
+  await amount("たぬき").fill("たくさん");
+  await expect(amount("たぬき")).toHaveAttribute("aria-invalid", "true");
+  await page.reload();
+  await expect(amount("たぬき")).toHaveValue("500");
+  await amount("たぬき").fill("");
+  await expect(page.getByRole("button", { name: "合計 2,300円" })).toBeVisible();
+  expect(await stored()).toHaveLength(4);
+});
+
+test("お品書きを見ながら金額を入れられる", async ({ openList }) => {
+  const page = await openList(SAMPLES);
+  await page.getByRole("button", { name: "ねこやま🐾のお品書きを見る" }).click();
+  const field = page.getByRole("dialog").getByLabel("ねこやま🐾の金額（円）");
+  await expect(field).toHaveValue("1,500");
+  await field.fill("2000");
+  await page.keyboard.press("Escape");
+  const inRow = page.getByLabel("ねこやま🐾の金額（円）");
+  await expect(inRow).toHaveValue("2,000");
+
+  // Tab で入ると全部が選ばれているので、そのまま打ち直せる。
+  await page.getByRole("button", { name: "ねこやま🐾を編集" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(inRow).toBeFocused();
+  await page.keyboard.type("1200");
+  await expect(inRow).toHaveValue("1200");
+  await page.keyboard.press("Tab");
+  await expect(inRow).toHaveValue("1,200");
+});
+
 test("別のタブで足したものが、すぐ現れる", async ({ context, openList }) => {
   const page = await openList();
   await expect(page.getByText("3日目のサークルは、まだありません")).toBeVisible();

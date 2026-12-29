@@ -57,7 +57,7 @@ US1 と US3 が使うので先に作る。
 - [x] T025 [P] Storybook（`.storybook/`、`src/**/*.stories.tsx`）
 - [x] T026 [P] README・プライバシーポリシー・AGENTS.md・CHANGELOG
 - [x] T027 [P] CI、Dependabot、gitleaks、ライセンスの検査、Dev Container
-- [ ] T028 ログインした実際の X に拡張機能を入れて確かめる（[quickstart.md](./quickstart.md) の手順）
+- [x] T028 ログインした実際の X に拡張機能を入れて確かめる（[quickstart.md](./quickstart.md) の手順）
 
 ## 依存関係
 

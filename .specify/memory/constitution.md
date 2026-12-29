@@ -14,8 +14,9 @@
 
 ### III. 手元だけで動く
 
-リストは利用者のブラウザ（`chrome.storage.local`）にだけ保存する。開発者のサーバーは無く、どこにも送信しない。
+リストと画像は、利用者のブラウザにだけ保存する。開発者のサーバーは無く、どこにも送信しない。
 X と pixiv の API は呼ばず、開いているページにあるものだけを読む。自動で巡回・収集しない。1 件ずつ利用者が押して追加する。
+追加したお品書きの画像だけは、手元に保存するために、画像のサーバーから取る。
 
 ### IV. 元のページの邪魔をしない
 
@@ -42,7 +43,8 @@ X と pixiv の要素は消さず、並べ替えず、上書きしない。差�
 - lint は oxlint、整形は oxfmt。ESLint と Prettier は使わない。
 - レイヤは内側から `domain` ← `application` ← `infrastructure` ← `components` ← `presentation`。内側は外側を
   import しない（`oxlint.config.ts` が検査する）。
-- 権限は `storage` と `sidePanel`、対象のサイトは `https://x.com/*` と `https://www.pixiv.net/*` だけ。増やすときは理由を仕様に書く。
+- 権限は `storage` と `sidePanel`、対象のサイトは `https://x.com/*` と `https://www.pixiv.net/*` だけ。ほかに、カードの
+  画像を保存するための `https://embed.pixiv.net/*` を持つ。増やすときは理由を仕様に書く。
 
 ## 開発の進め方
 
@@ -55,4 +57,4 @@ X と pixiv の要素は消さず、並べ替えず、上書きしない。差�
 この憲章はリポジトリの他の約束に優先する。改定はこのファイルで行い、版を上げる（major: 原則の削除・再定義、
 minor: 追加、patch: 文言）。
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-30
+**Version**: 1.2.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-30

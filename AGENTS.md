@@ -1,8 +1,8 @@
 # AGENTS.md
 
 X と pixiv の表示名からコミケの配置を読み取り、お品書きリストを作る Manifest V3 の拡張機能。守ることは
-`.specify/memory/constitution.md`（憲章）、機能の仕様は `specs/001-circle-list/` と
-`specs/002-pixiv-and-budget/`（pixiv・金額・HTML）にある。先に読む。
+`.specify/memory/constitution.md`（憲章）、機能の仕様は `specs/001-circle-list/`、
+`specs/002-pixiv-and-budget/`（pixiv・金額・HTML）、`specs/003-settings-and-images/`（配色・言語・画像の保存）にある。先に読む。
 
 - TypeScript（strict）· React 19 · rspack（swc）· Tailwind CSS v4 · shadcn/ui（Base UI）· pnpm
 - lint は oxlint、整形は oxfmt。ESLint と Prettier は入れない。
@@ -28,10 +28,11 @@ src/
   domain/parser/     normalize → tokenize → parsePlacements → cleanName
   domain/circle/     candidate（名前と本文を合わせる）· account（X と pixiv の ID と URL）· list（並べ替え）· money（枚数）
                      · exchange（テキスト・CSV・JSON）· checklist（HTML）· validate（保存された値の検証）
-  application/       circleList（追加・編集・削除・読み込み）· ports（保存先の境界）
-  infrastructure/    chrome.storage.local。`circle:<開催>:<ID>` に 1 件ずつ
-  components/        ui/（shadcn/ui）· CircleForm · PlacementFields · useCircles
-  presentation/      background · content（ページのボタン。サイトごとの違いは dom/sites/）· list（リストの画面）
+  domain/i18n/       画面の文言。ja.ts が形の元で、en.ts などを合わせる。言語を足すときは settings.ts の LANGUAGES と _locales も
+  application/       circleList（追加・編集・削除・読み込み）· imageSync（画像を揃える）· ports（保存先の境界）
+  infrastructure/    chrome.storage.local（`circle:<開催>:<ID>` に 1 件ずつ、`settings`）· IndexedDB（画像）
+  components/        ui/（shadcn/ui）· CircleForm · PlacementFields · Picture · useCircles · useImages · useMessages
+  presentation/      background（画像の保存）· content（ページのボタン。サイトごとの違いは dom/sites/）· list（リストの画面）
   styles/            theme.css（両方の画面のテーマ）· page.css（リスト）· content.css（Shadow DOM）
 ```
 
@@ -44,6 +45,8 @@ src/
   合わせる。クラス名は変わるので使わない。X は `data-testid`、pixiv はリンクの形と `canonical` を頼りにする。
 - pixiv は `pixiv:<番号>` で X と区別する。`i.pximg.net` の画像を外で表示する回避策は入れない（憲章 IV）。
 - 保存の形に項目を足すときは、無いものを既定値で読めるようにする（`validate.ts`）。利用者の手元に前の版のリストがある。
+- 画面の文言は直に書かず、`useMessages()` か引数の `t: Messages` から取る。英語の画面に日本語が残ると E2E が落ちる。
+- 画像は service worker だけが取る。画面は `useImages` の手元の画像を使い、無ければ元の URL、それも無理なら `NoImage` を出す。
 - `checklist.ts` の HTML には、人が書いた文字が入る。必ず `escape` を通す。
 - ページに差し込むものは `createShadowMount` で作る。ポップオーバーは `body` 直下の入れ物に出す（ポストの中だと、次のポストの
   下に潜る）。クリックとキー入力は外へ伝えない（X のショートカットと、ポストのクリックでの移動が動いてしまう）。

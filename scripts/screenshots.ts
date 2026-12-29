@@ -1,11 +1,13 @@
 /**
- * README の画像を撮る。`pnpm build` の後に `node scripts/screenshots.ts`。人もポストも架空。
+ * README の画像を撮る。`pnpm build` の後に `node scripts/screenshots.ts`。人もポストも作品も架空。
  * 日本語のフォントの無い環境では、FONTCONFIG_FILE などで用意してから使う。
  */
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { chromium } from "@playwright/test";
 
+import { type FakeWork, serveFakePixiv } from "../tests/e2e/fakePixiv.ts";
 import { DARK, type FakePost, LIGHT, serveFakeX } from "../tests/e2e/fakeX.ts";
 import { SAMPLES } from "../tests/support/circles.ts";
 
@@ -41,6 +43,20 @@ const profiles = [
   { handle: "kitsune_k", name: "きつねうどん部🦊@C109 3日目", bio: "うどんの本を作っています。" },
 ];
 
+const works: FakeWork[] = [
+  {
+    id: "20000001",
+    title: "【C109】お品書き",
+    author: { id: "10000001", name: "ひつじ＠三日目西あ73a" },
+  },
+  {
+    id: "20000002",
+    title: "C109新刊サンプル",
+    author: { id: "10000002", name: "かもめ🌊3日目南2a20ab" },
+  },
+  { id: "20000003", title: "夕焼け", author: { id: "10000003", name: "うさぎ" } },
+];
+
 const context = await chromium.launchPersistentContext("", {
   channel: "chromium",
   locale: "ja-JP",
@@ -66,6 +82,15 @@ for (const [name, background] of [
   await worker.evaluate(() => chrome.storage.local.clear());
 }
 
+await serveFakePixiv(context, { works });
+await page.setViewportSize({ width: 660, height: 330 });
+await page.goto("https://www.pixiv.net/tags/C109");
+await page.getByRole("button", { name: /ひつじ.*リストに追加/ }).click();
+await page.getByRole("button", { name: /リスト済み/ }).waitFor();
+await page.mouse.move(0, 0);
+await page.screenshot({ path: shot("pixiv-light") });
+await worker.evaluate(() => chrome.storage.local.clear());
+
 await page.goto("https://x.com/kitsune_k");
 await page.setViewportSize({ width: 640, height: 640 });
 await page.getByRole("button", { name: /リストに追加/ }).click();
@@ -85,6 +110,31 @@ for (const colorScheme of ["light", "dark"] as const) {
   await page.getByRole("listitem").first().waitFor();
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: shot(`list-${colorScheme}`) });
+}
+await page.emulateMedia({ colorScheme: "light" });
+await page.getByRole("button", { name: /^合計/ }).click();
+await page.getByRole("dialog").waitFor();
+await page.waitForTimeout(300);
+await page.screenshot({ path: shot("total") });
+await page.keyboard.press("Escape");
+
+// 保存した HTML。スマートフォンの幅で見る。
+await page.getByRole("button", { name: "エクスポート" }).click();
+const [file] = await Promise.all([
+  page.waitForEvent("download"),
+  page.getByRole("menuitem", { name: "HTMLで保存" }).click(),
+]);
+const html = await readFile(await file.path(), "utf8");
+await context.route("https://checklist.test/", (route) =>
+  route.fulfill({ contentType: "text/html; charset=utf-8", body: html }),
+);
+await page.setViewportSize({ width: 400, height: 860 });
+for (const colorScheme of ["light", "dark"] as const) {
+  await page.emulateMedia({ colorScheme });
+  await page.goto("https://checklist.test/");
+  await page.getByRole("radio", { name: /3日目/ }).check();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: shot(`checklist-${colorScheme}`) });
 }
 await page.emulateMedia({ colorScheme: "light" });
 await page.setViewportSize({ width: 1120, height: 720 });

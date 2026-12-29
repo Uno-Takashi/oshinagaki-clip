@@ -1,3 +1,5 @@
+<img src="public/icon/icon.svg" width="96" height="96" alt="" />
+
 # 即売イベントお品書きクリップ
 
 X（旧 Twitter）と pixiv でコミックマーケットのお品書きを集め、回る順のリストにする Chrome 拡張機能です。

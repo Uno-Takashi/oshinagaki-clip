@@ -159,6 +159,44 @@ test("お品書きを見ながら金額を入れられる", async ({ openList })
   await expect(inRow).toHaveValue("1,200");
 });
 
+test("保存した HTML は、それだけで開けて、印が残る", async ({ context, openList }, testInfo) => {
+  const list = await openList(SAMPLES);
+  await list.getByRole("button", { name: "エクスポート" }).click();
+  const [file] = await Promise.all([
+    list.waitForEvent("download"),
+    list.getByRole("menuitem", { name: "HTMLで保存" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe("お品書き-C109.html");
+  const path = testInfo.outputPath("list.html");
+  await file.saveAs(path);
+
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`file://${path}`);
+  await page.getByRole("radio", { name: /3日目/ }).check();
+  await expect(page.getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByText("5件中 1件まわった")).toBeVisible();
+  await page.getByRole("checkbox", { name: /ねこやま/ }).check();
+  await page.getByRole("checkbox", { name: /くじら/ }).uncheck();
+  await page.reload();
+  await page.getByRole("radio", { name: /3日目/ }).check();
+  await expect(page.getByRole("checkbox", { name: /ねこやま/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /くじら/ })).not.toBeChecked();
+  await page.getByRole("checkbox", { name: "まだのみ" }).check();
+  await expect(page.getByRole("listitem")).toHaveCount(4);
+  await page.getByText("合計 2,800円").click();
+  await expect(page.getByRole("row", { name: "500円玉 3枚" })).toBeVisible();
+  await expect(page.getByText("印を保存できません")).toBeHidden();
+  for (const colorScheme of ["light", "dark"] as const) {
+    // oxlint-disable-next-line no-await-in-loop
+    await page.emulateMedia({ colorScheme });
+    // oxlint-disable-next-line no-await-in-loop
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("別のタブで足したものが、すぐ現れる", async ({ context, openList }) => {
   const page = await openList();
   await expect(page.getByText("3日目のサークルは、まだありません")).toBeVisible();
@@ -168,24 +206,24 @@ test("別のタブで足したものが、すぐ現れる", async ({ context, op
   await expect(page.getByRole("link", { name: /ねこやま/ })).toBeVisible();
 });
 
-test("書き出したものが読み込める", async ({ openList, stored }) => {
+test("保存した JSON が読み込める", async ({ openList, stored }) => {
   const page = await openList(SAMPLES);
   const before = await stored();
   const save = async (item: string) => {
-    await page.getByRole("button", { name: "書き出す" }).click();
+    await page.getByRole("button", { name: "エクスポート" }).click();
     const [file] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("menuitem", { name: item }).click(),
     ]);
     return readFile(await file.path(), "utf8");
   };
-  const csv = await save("CSV を保存（表計算）");
+  const csv = await save("CSVで保存");
   expect(csv.split("\r\n")).toHaveLength(SAMPLES.length + 3);
-  const backup = await save("控えを保存（JSON）");
+  const backup = await save("JSONで保存");
 
   await page.evaluate(() => chrome.storage.local.clear());
   await expect(page.getByRole("listitem")).toHaveCount(0);
-  await page.getByLabel("控えのファイル").setInputFiles({
+  await page.getByLabel("JSON のファイル").setInputFiles({
     name: "backup.json",
     mimeType: "application/json",
     buffer: Buffer.from(backup),
@@ -193,13 +231,13 @@ test("書き出したものが読み込める", async ({ openList, stored }) => 
   await expect(page.getByText(`${SAMPLES.length}件を読み込みました。`)).toBeVisible();
   expect(await stored()).toEqual(before);
 
-  await page.getByLabel("控えのファイル").setInputFiles({
+  await page.getByLabel("JSON のファイル").setInputFiles({
     name: "other.json",
     mimeType: "application/json",
     buffer: Buffer.from('{"a":1}'),
   });
   await expect(
-    page.getByText("このファイルは、お品書きクリップの控えではありません。"),
+    page.getByText("このファイルは、お品書きクリップで保存した JSON ではありません。"),
   ).toBeVisible();
   expect(await stored()).toEqual(before);
 });

@@ -11,6 +11,7 @@ import {
   toCircle,
   toCsv,
   toEntries,
+  toHtml,
   toJson,
   toText,
 } from "@/domain/circle";
@@ -193,7 +194,44 @@ describe("X と pixiv の同じサークル", () => {
   });
 });
 
-describe("書き出し", () => {
+describe("HTML", () => {
+  const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
+
+  it("日とホールごとに並べ、印と金額を写す", () => {
+    const page = parse(toHtml(toEntries(SAMPLES)));
+    expect([...page.querySelectorAll("section h2")].map((e) => e.textContent)).toEqual([
+      "1日目 12/29(火)",
+      "2日目 12/30(水)",
+      "3日目 12/31(木)",
+    ]);
+    const third = page.querySelector('[data-day="3"]');
+    expect([...(third?.querySelectorAll("li b") ?? [])].map((e) => e.textContent)).toEqual([
+      "ア19ab",
+      "ア47ab",
+      "ネ03a",
+      "A26a",
+      "め35ab",
+    ]);
+    expect(third?.querySelectorAll("[data-mark][checked]")).toHaveLength(1);
+    expect(third?.querySelector("summary")?.textContent).toBe("合計 2,800円");
+    expect([...(third?.querySelectorAll("tr") ?? [])].map((e) => e.textContent)).toEqual([
+      "千円札1枚",
+      "500円玉3枚",
+      "100円玉3枚",
+    ]);
+  });
+
+  it("名前とメモの HTML は、文字のまま出す", () => {
+    const evil = "<img src=x onerror=alert(1)>\"'&</script>";
+    const page = parse(toHtml(toEntries([circle({ name: evil, circleName: evil, memo: evil })])));
+    expect(page.querySelectorAll("img")).toHaveLength(0);
+    expect(page.querySelectorAll("script")).toHaveLength(1);
+    expect(page.querySelector(".more p")?.textContent).toBe(evil);
+    expect(page.querySelector("li label")?.textContent).toContain(`${evil}（${evil}）`);
+  });
+});
+
+describe("エクスポート", () => {
   it("テキストは、日とホールごとに見出しを付ける", () => {
     expect(toText(toEntries(SAMPLES))).toMatchInlineSnapshot(`
       "■ C109 1日目 12/29(火) 合計 1,000円

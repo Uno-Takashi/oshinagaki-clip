@@ -27,7 +27,10 @@ export interface Circle {
   /** X の ID か、`pixiv:<番号>`。 */
   handle: string;
   event: string;
+  /** 作者。表示名から配置の部分を除いたもの。 */
   name: string;
+  /** サークル名。無ければ空。 */
+  circleName: string;
   /** 1 つ以上。歩く順。 */
   placements: Placement[];
   /** 新しい順。 */

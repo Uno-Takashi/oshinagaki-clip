@@ -21,10 +21,11 @@ export function toText(entries: Entry[], event: ComiketEvent = CURRENT_EVENT): s
         ...rows.map(({ circle, placement }) => {
           const mark = placement.done ? "☑" : "☐";
           const star = circle.starred ? "★" : "";
+          const circleName = circle.circleName && `（${circle.circleName}）`;
           const amount = placement.amount > 0 ? ` ${yen(placement.amount)}` : "";
           const consigned = placement.consigned ? "（委託）" : "";
           const memo = circle.memo ? `\n    ${circle.memo.replace(/\n+/g, " / ")}` : "";
-          return `${mark} ${spaceLabel(placement)} ${star}${circle.name}${consigned}${amount}${memo}`;
+          return `${mark} ${spaceLabel(placement)} ${star}${circle.name}${circleName}${consigned}${amount}${memo}`;
         }),
       ].join("\n"),
     );
@@ -45,7 +46,8 @@ const COLUMNS = [
   "日付",
   "ホール",
   "スペース",
-  "サークル",
+  "作者",
+  "サークル名",
   "ID",
   "優先",
   "済",
@@ -63,6 +65,7 @@ export function toCsv(entries: Entry[], event: ComiketEvent = CURRENT_EVENT): st
     `${p.area}${p.hall}`,
     `${p.block}${String(p.number).padStart(2, "0")}${p.side}`,
     circle.name,
+    circle.circleName,
     circle.handle,
     circle.starred ? "★" : "",
     p.done ? "済" : "",

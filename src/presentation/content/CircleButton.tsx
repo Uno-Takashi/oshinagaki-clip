@@ -158,6 +158,7 @@ export function CircleButton({ target, known, list, overlay }: Props) {
             <CircleForm
               name={name}
               drafts={known ? known.placements.map((p) => toDraft(p)) : draftsOf(candidate)}
+              circleName={known?.circleName ?? ""}
               memo={known?.memo ?? ""}
               notes={
                 known

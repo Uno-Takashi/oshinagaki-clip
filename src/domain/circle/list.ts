@@ -40,8 +40,8 @@ export function filterEntries(entries: Entry[], { query, pendingOnly }: Filter):
     ({ circle, placement }) =>
       (!pendingOnly || !placement.done) &&
       (needle === "" ||
-        [circle.name, circle.handle, circle.memo, spaceLabel(placement)].some((text) =>
-          fold(text).includes(needle),
+        [circle.name, circle.circleName, circle.handle, circle.memo, spaceLabel(placement)].some(
+          (text) => fold(text).includes(needle),
         )),
   );
 }

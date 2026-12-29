@@ -194,6 +194,7 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
             <DialogTitle>{editedCircle.name} を編集</DialogTitle>
             <CircleForm
               name={editedCircle.name}
+              circleName={editedCircle.circleName}
               drafts={editedCircle.placements.map((p) => toDraft(p))}
               memo={editedCircle.memo}
               submitLabel="保存"

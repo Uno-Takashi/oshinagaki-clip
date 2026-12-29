@@ -167,8 +167,12 @@ describe("金額", () => {
     const repository = memoryRepository([circle({ placements: [placement({ amount: 500 })] })]);
     const list = createCircleList(repository, () => NOW);
     await list.add({ handle: "neko_yama", name: "ねこ", placements: [placement()], menu: null });
-    await list.importJson(toJson([circle({ placements: [placement({ amount: 900 })] })], NOW));
-    expect(await repository.list()).toMatchObject([{ placements: [{ amount: 500 }] }]);
+    await list.importJson(
+      toJson([circle({ circleName: "控え", placements: [placement({ amount: 900 })] })], NOW),
+    );
+    expect(await repository.list()).toMatchObject([
+      { circleName: "控え", placements: [{ amount: 500 }] },
+    ]);
     await list.edit("neko_yama", { placements: [placement({ amount: 0 })] });
     expect(await repository.list()).toMatchObject([{ placements: [{ amount: 0 }] }]);
   });
@@ -194,7 +198,7 @@ describe("書き出し", () => {
     expect(toText(toEntries(SAMPLES))).toMatchInlineSnapshot(`
       "■ C109 1日目 12/29(火) 合計 1,000円
       【南2】
-      ☐ 南2 c34b くじら商会（海辺同好会） 1,000円
+      ☐ 南2 c34b くじら🐋（海辺同好会） 1,000円
 
       ■ C109 2日目 12/30(水)
       【西2】
@@ -202,7 +206,7 @@ describe("書き出し", () => {
 
       ■ C109 3日目 12/31(木) 合計 2,800円
       【東1】
-      ☑ 東1 ア19ab くじら商会（海辺同好会）
+      ☑ 東1 ア19ab くじら🐋（海辺同好会）
       【東2】
       ☐ 東2 ア47ab きつねうどん部 500円
       ☐ 東2 ネ03a ★ねこやま🐾 1,500円
@@ -255,9 +259,10 @@ describe("書き出し", () => {
 });
 
 describe("保存されたものの検査", () => {
-  it("金額の無い、前の版のものも読む", () => {
-    const placements = circle().placements.map(({ amount: __, ...p }) => p);
-    expect(toCircle({ ...circle(), placements })).toEqual(circle());
+  it("金額とサークル名の無い、前の版のものも読む", () => {
+    const { circleName: _, ...old } = circle();
+    const placements = old.placements.map(({ amount: __, ...p }) => p);
+    expect(toCircle({ ...old, placements })).toEqual(circle());
   });
 
   it.each([-1, 1.5, 1_000_000, "500", null])("金額が %s なら、入れていないものとする", (amount) => {

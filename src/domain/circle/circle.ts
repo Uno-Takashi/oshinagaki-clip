@@ -100,7 +100,8 @@ export interface Registration {
   name: string;
   placements: Placement[];
   menu: Menu | null;
-  /** 無ければ、今のメモを残す。 */
+  /** 無ければ、今のものを残す。 */
+  circleName?: string;
   memo?: string;
 }
 
@@ -110,6 +111,7 @@ export function register(known: Circle | null, added: Registration, now: string)
     handle: added.handle,
     event: CURRENT_EVENT.id,
     name: added.name || known?.name || added.handle,
+    circleName: added.circleName ?? known?.circleName ?? "",
     placements: mergePlacements(known?.placements ?? [], added.placements),
     menus: mergeMenus(known?.menus ?? [], added.menu ? [added.menu] : []),
     memo: added.memo ?? known?.memo ?? "",
@@ -119,12 +121,13 @@ export function register(known: Circle | null, added: Registration, now: string)
   };
 }
 
-/** 控えを読み込んだとき、同じサークルを 1 件にまとめる。メモと金額は、手元に無いときだけ控えのものを使う。 */
+/** 控えを読み込んだとき、同じサークルを 1 件にまとめる。メモ・サークル名・金額は、手元に無いときだけ控えのものを使う。 */
 export function mergeCircles(known: Circle, imported: Circle): Circle {
   return {
     ...known,
     placements: mergePlacements(known.placements, imported.placements),
     menus: mergeMenus(imported.menus, known.menus),
+    circleName: known.circleName || imported.circleName,
     memo: known.memo || imported.memo,
     starred: known.starred || imported.starred,
     addedAt: known.addedAt < imported.addedAt ? known.addedAt : imported.addedAt,

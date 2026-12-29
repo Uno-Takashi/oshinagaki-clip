@@ -87,7 +87,7 @@ export function MenuDialog({ entry: { circle, placement }, onAmount, onClose, on
               setIndex(0);
             }}
           >
-            このお品書きを外す
+            このお品書きを削除
           </Button>
         </div>
       </DialogContent>

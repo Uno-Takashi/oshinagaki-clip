@@ -10,6 +10,7 @@ const meta = {
   component: CircleForm,
   args: {
     name: "ねこやま",
+    circleName: "",
     drafts: [toDraft(placement())],
     memo: "",
     submitLabel: "追加",
@@ -37,6 +38,7 @@ export const Notes: Story = {
 export const Edit: Story = {
   args: {
     drafts: [toDraft(placement({ day: 1, amount: 1500 })), toDraft(placement({ consigned: true }))],
+    circleName: "ねこまんま",
     memo: "新刊セット",
     submitLabel: "保存",
     onRemove: () => undefined,

@@ -53,7 +53,7 @@ test("名前・場所・メモで探し、まだのものだけにできる", as
   await expect(page.getByRole("listitem")).toHaveCount(4);
 });
 
-test("お品書きを大きく見て、めくり、外せる", async ({ openList, stored }) => {
+test("お品書きを大きく見て、めくり、削除できる", async ({ openList, stored }) => {
   const page = await openList([SAMPLES[0] ?? circle()]);
   await page.getByRole("button", { name: /お品書きを見る/ }).click();
   const dialog = page.getByRole("dialog");
@@ -64,7 +64,7 @@ test("お品書きを大きく見て、めくり、外せる", async ({ openList
     "href",
     "https://x.com/neko_yama/status/2000000000000000001",
   );
-  await dialog.getByRole("button", { name: "このお品書きを外す" }).click();
+  await dialog.getByRole("button", { name: "このお品書きを削除" }).click();
   await expect.poll(stored).toMatchObject([{ menus: [{ postId: "1999999999999999999" }] }]);
 });
 
@@ -86,6 +86,25 @@ test("編集で、場所を増やせる", async ({ openList, stored }) => {
       ],
     },
   ]);
+});
+
+test("サークル名を足せる。削除は、アイコンを 2 回押す", async ({ openList, stored }) => {
+  const page = await openList([circle()]);
+  await page.getByRole("button", { name: "ねこやまを編集" }).click();
+  await expect(page.getByLabel("作者")).toHaveValue("ねこやま");
+  await page.getByLabel("サークル名").fill("ねこまんま");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("listitem")).toContainText("ねこまんま");
+  await page.getByRole("searchbox").fill("まんま");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "ねこやまを編集" }).click();
+  const remove = page.getByRole("button", { name: "リストから削除" });
+  await expect(remove).toHaveText("");
+  await remove.click();
+  expect(await stored()).toHaveLength(1);
+  await page.getByRole("button", { name: "本当に削除" }).click();
+  await expect.poll(stored).toEqual([]);
 });
 
 test("金額を入れると合計が出て、押すとおつりの出ない枚数が分かる", async ({ openList, stored }) => {

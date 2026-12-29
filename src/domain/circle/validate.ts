@@ -57,7 +57,7 @@ const compact = <T>(values: (T | null)[]): T[] => values.filter((value) => value
 /** 保存されていたものや、読み込んだファイルの 1 件を検査する。形が違えば `null`。 */
 export function toCircle(value: unknown): Circle | null {
   if (!isObject(value)) return null;
-  const { handle, name, placements, menus, memo, addedAt, updatedAt } = value;
+  const { handle, name, circleName, placements, menus, memo, addedAt, updatedAt } = value;
   if (!isAccount(handle) || value["event"] !== CURRENT_EVENT.id) return null;
   if (typeof name !== "string" || !Array.isArray(placements)) return null;
   const valid = mergePlacements([], compact(placements.map(toPlacement)));
@@ -67,6 +67,7 @@ export function toCircle(value: unknown): Circle | null {
     handle,
     event: CURRENT_EVENT.id,
     name,
+    circleName: typeof circleName === "string" ? circleName : "",
     placements: valid,
     menus: mergeMenus([], Array.isArray(menus) ? compact(menus.map(toMenu)) : []),
     memo: typeof memo === "string" ? memo : "",

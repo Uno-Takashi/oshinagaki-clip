@@ -11,7 +11,9 @@ import {
 
 import type { CircleRepository } from "./ports";
 
-export type CircleEdit = Partial<Pick<Circle, "name" | "placements" | "memo" | "starred">>;
+export type CircleEdit = Partial<
+  Pick<Circle, "name" | "circleName" | "placements" | "memo" | "starred">
+>;
 export type PlacementEdit = Partial<Pick<Placement, "done" | "amount">>;
 
 /** リストへの操作。ページのボタンとリストの画面が共有する。 */

@@ -30,7 +30,7 @@ export function EntryRow({
   onEdit,
   onShowMenus,
 }: Props) {
-  const { name, handle, menus, memo, starred } = circle;
+  const { name, circleName, handle, menus, memo, starred } = circle;
   const { block, number, side, consigned, done } = placement;
   const others = circle.placements.filter((p) => placementKey(p) !== placementKey(placement));
   const [menu] = menus;
@@ -66,6 +66,7 @@ export function EntryRow({
           <span className="min-w-0 break-words">{name}</span>
           <span className="text-xs font-normal text-muted-foreground">{accountLabel(handle)}</span>
         </a>
+        {circleName && <p className="text-sm break-words">{circleName}</p>}
         {memo && <p className="text-sm whitespace-pre-wrap">{memo}</p>}
         {others.length > 0 && (
           <p className="text-xs text-muted-foreground">

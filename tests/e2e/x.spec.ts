@@ -161,7 +161,7 @@ test.describe("プロフィール", () => {
     await page.goto("https://x.com/neko_yama");
     const button = page.getByRole("button", { name: /お品書きリストに追加/ });
     await button.press("Enter");
-    await expect(page.getByLabel("サークル")).toBeFocused();
+    await expect(page.getByLabel("作者")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(button).toBeFocused();
@@ -242,7 +242,7 @@ test.describe("プロフィール", () => {
     expect(await page.evaluate("shortcuts")).toEqual([]);
   });
 
-  test("追加済みなら、直すことも外すこともできる", async ({ context, page, stored }) => {
+  test("追加済みなら、直すことも削除することもできる", async ({ context, page, stored }) => {
     await serveFakeX(context, {
       profiles: [{ handle: "neko_yama", name: "ねこ@C109 3日目東2ネ03a", bio: "" }],
     });
@@ -257,8 +257,8 @@ test.describe("プロフィール", () => {
       .toMatchObject([{ memo: "新刊セット", placements: [{ block: "ネ" }] }]);
 
     await saved.click();
-    await page.getByRole("button", { name: "リストから外す" }).click();
-    await page.getByRole("button", { name: "本当に外す" }).click();
+    await page.getByRole("button", { name: "リストから削除" }).click();
+    await page.getByRole("button", { name: "本当に削除" }).click();
     await expect(page.getByRole("button", { name: /お品書きリストに追加/ })).toBeVisible();
     expect(await stored()).toEqual([]);
   });

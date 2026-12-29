@@ -17,6 +17,7 @@ export const circle = (over: Partial<Circle> = {}): Circle => ({
   handle: "neko_yama",
   event: "C109",
   name: "ねこやま",
+  circleName: "",
   placements: [placement()],
   menus: [],
   memo: "",
@@ -46,7 +47,8 @@ export const SAMPLES: Circle[] = [
   }),
   circle({
     handle: "kujira_b",
-    name: "くじら商会（海辺同好会）",
+    name: "くじら🐋",
+    circleName: "海辺同好会",
     placements: [
       placement({
         day: 1,

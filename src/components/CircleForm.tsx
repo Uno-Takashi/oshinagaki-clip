@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,14 @@ import { PlacementFields } from "./PlacementFields";
 
 export interface CircleFormValue {
   name: string;
+  circleName: string;
   placements: Placement[];
   memo: string;
 }
 
 interface Props {
   name: string;
+  circleName: string;
   drafts: PlacementDraft[];
   memo: string;
   /** 読み取りについて伝えること（「地区とホールは配置表から補いました」）。 */
@@ -30,6 +32,7 @@ interface Props {
 /** サークルの配置とメモを入れるフォーム。ページのポップオーバーと、リストの編集で使う。 */
 export function CircleForm({
   name,
+  circleName,
   drafts,
   memo,
   notes = [],
@@ -38,7 +41,7 @@ export function CircleForm({
   onRemove,
 }: Props) {
   const id = useId();
-  const [value, setValue] = useState({ name, drafts, memo });
+  const [value, setValue] = useState({ name, circleName, drafts, memo });
   const [showMissing, setShowMissing] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -49,7 +52,12 @@ export function CircleForm({
       setShowMissing(true);
       return;
     }
-    onSubmit({ name: value.name.trim() || name, placements, memo: value.memo.trim() });
+    onSubmit({
+      name: value.name.trim() || name,
+      circleName: value.circleName.trim(),
+      placements,
+      memo: value.memo.trim(),
+    });
   };
 
   const change = (draft: PlacementDraft) =>
@@ -62,13 +70,24 @@ export function CircleForm({
           {note}
         </p>
       ))}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-name`}>サークル</Label>
-        <Input
-          id={`${id}-name`}
-          value={value.name}
-          onChange={(event) => setValue({ ...value, name: event.target.value })}
-        />
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-name`}>作者</Label>
+          <Input
+            id={`${id}-name`}
+            value={value.name}
+            onChange={(event) => setValue({ ...value, name: event.target.value })}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-circle`}>サークル名</Label>
+          <Input
+            id={`${id}-circle`}
+            placeholder="任意"
+            value={value.circleName}
+            onChange={(event) => setValue({ ...value, circleName: event.target.value })}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -119,11 +138,14 @@ export function CircleForm({
         {onRemove && (
           <Button
             variant="destructive"
+            size={confirming ? "default" : "icon"}
             className="ms-auto"
+            aria-label={confirming ? undefined : "リストから削除"}
+            title={confirming ? undefined : "リストから削除"}
             onClick={() => (confirming ? onRemove() : setConfirming(true))}
             onBlur={() => setConfirming(false)}
           >
-            {confirming ? "本当に外す" : "リストから外す"}
+            {confirming ? "本当に削除" : <Trash2Icon />}
           </Button>
         )}
       </div>

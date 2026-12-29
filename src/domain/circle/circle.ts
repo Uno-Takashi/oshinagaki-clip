@@ -1,0 +1,111 @@
+import { type ComiketEvent, CURRENT_EVENT, dayLabel, hallIndex } from "../event";
+import type { ParsedPlacement } from "../parser";
+
+import type { Circle, Menu, Placement } from "./types";
+
+/** X の ID は大文字・小文字を区別しない。 */
+export const circleId = (handle: string): string => handle.toLowerCase();
+
+/** 例: "東2 ネ03a" */
+export function spaceLabel(
+  p: Pick<Placement, "area" | "hall" | "block" | "number" | "side">,
+): string {
+  return `${p.area}${p.hall} ${p.block}${String(p.number).padStart(2, "0")}${p.side}`;
+}
+
+/** 例: "3日目 東2 ネ03a" */
+export const placementLabel = (p: Placement): string => `${dayLabel(p.day)} ${spaceLabel(p)}`;
+
+export const placementKey = (p: Placement): string =>
+  [p.day, p.area, p.hall, p.block, p.number].join("-");
+
+/** 読み取った配置が、日もホールもブロックも揃っていれば、保存できる形にする。 */
+export function toPlacement(p: ParsedPlacement): Placement | null {
+  const { day, area, hall, block, number, side, consigned } = p;
+  if (day === null || area === null || hall === null || block === null) return null;
+  return { day, area, hall, block, number, side, consigned, done: false };
+}
+
+/** 歩く順: 日 → ホール → ブロック → 番号 → a/b。 */
+export function comparePlacements(
+  a: Placement,
+  b: Placement,
+  event: ComiketEvent = CURRENT_EVENT,
+): number {
+  return (
+    a.day - b.day ||
+    hallIndex(event, a.area, a.hall) - hallIndex(event, b.area, b.hall) ||
+    (a.block < b.block ? -1 : a.block > b.block ? 1 : 0) ||
+    a.number - b.number ||
+    (a.side < b.side ? -1 : a.side > b.side ? 1 : 0)
+  );
+}
+
+/** 同じ場所を 1 つにまとめて並べる。`done` と a/b は失わない。 */
+export function mergePlacements(known: Placement[], added: Placement[]): Placement[] {
+  const merged = new Map(known.map((p) => [placementKey(p), p]));
+  for (const p of added) {
+    const same = merged.get(placementKey(p));
+    merged.set(
+      placementKey(p),
+      same
+        ? {
+            ...same,
+            side: p.side.length > same.side.length ? p.side : same.side,
+            done: same.done || p.done,
+          }
+        : p,
+    );
+  }
+  return [...merged.values()].toSorted((a, b) => comparePlacements(a, b));
+}
+
+/** ポストの ID は時刻順に増える。桁が多いので数値にはしない。 */
+const compareMenus = (a: Menu, b: Menu) =>
+  b.postId.length - a.postId.length || (a.postId < b.postId ? 1 : a.postId > b.postId ? -1 : 0);
+
+export function mergeMenus(known: Menu[], added: Menu[]): Menu[] {
+  const merged = new Map(known.map((menu) => [menu.postId, menu]));
+  for (const menu of added) merged.set(menu.postId, menu);
+  return [...merged.values()].toSorted(compareMenus);
+}
+
+export interface Registration {
+  handle: string;
+  name: string;
+  placements: Placement[];
+  menu: Menu | null;
+  /** 無ければ、今のメモを残す。 */
+  memo?: string;
+}
+
+/** 新しく登録するか、登録済みのものに足す。印・メモ・優先は残す。 */
+export function register(known: Circle | null, added: Registration, now: string): Circle {
+  return {
+    handle: added.handle,
+    event: CURRENT_EVENT.id,
+    name: added.name || known?.name || added.handle,
+    placements: mergePlacements(known?.placements ?? [], added.placements),
+    menus: mergeMenus(known?.menus ?? [], added.menu ? [added.menu] : []),
+    memo: added.memo ?? known?.memo ?? "",
+    starred: known?.starred ?? false,
+    addedAt: known?.addedAt ?? now,
+    updatedAt: now,
+  };
+}
+
+/** 控えを読み込んだとき、同じサークルを 1 件にまとめる。メモは、手元に無いときだけ控えのものを使う。 */
+export function mergeCircles(known: Circle, imported: Circle): Circle {
+  return {
+    ...known,
+    placements: mergePlacements(known.placements, imported.placements),
+    menus: mergeMenus(imported.menus, known.menus),
+    memo: known.memo || imported.memo,
+    starred: known.starred || imported.starred,
+    addedAt: known.addedAt < imported.addedAt ? known.addedAt : imported.addedAt,
+  };
+}
+
+export const profileUrl = (handle: string): string => `https://x.com/${handle}`;
+export const postUrl = (handle: string, postId: string): string =>
+  `https://x.com/${handle}/status/${postId}`;

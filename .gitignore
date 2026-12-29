@@ -1,0 +1,17 @@
+node_modules
+.pnpm-store
+
+# ビルド
+/dist
+/storybook-static
+/artifacts
+*.tsbuildinfo
+
+# テスト
+/coverage
+/test-results
+/playwright-report
+
+.vscode
+.DS_Store
+*.log

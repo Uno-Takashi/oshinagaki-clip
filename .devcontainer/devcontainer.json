@@ -1,0 +1,64 @@
+{
+  "name": "oshinagaki-clip",
+  // 汎用の Ubuntu。道具はすべて feature で入れる。
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
+
+  // 作り直しても Claude Code と gh にサインインしたままにするため、ホストの ~/.claude と ~/.config/gh をつなぐ。
+  // 元が無いとマウントに失敗するので、先に作る。
+  "initializeCommand": "mkdir -p node_modules \"${localEnv:HOME}/.claude\" \"${localEnv:HOME}/.config/gh\"",
+  "mounts": [
+    "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+    "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,consistency=cached",
+    // パッケージとブラウザはコンテナ専用にする（ホストのものとは OS が違う）。
+    "source=oshinagaki-clip-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
+    "source=oshinagaki-clip-pnpm-store,target=/home/vscode/.local/share/pnpm,type=volume",
+    "source=oshinagaki-clip-playwright,target=/home/vscode/.cache/ms-playwright,type=volume"
+  ],
+
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "configureZshAsDefaultShell": false,
+      "installOhMyZsh": false,
+      "upgradePackages": false,
+      "username": "vscode"
+    },
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "lts"
+    },
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
+    // ホストの Claude の設定が、コマンドを rtk に通す。
+    "ghcr.io/jsburckhardt/devcontainer-features/rtk:1": {}
+  },
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/devcontainers/features/git",
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/devcontainers/features/github-cli",
+    "ghcr.io/jsburckhardt/devcontainer-features/rtk",
+    "ghcr.io/anthropics/devcontainer-features/claude-code"
+  ],
+
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "waitFor": "postCreateCommand",
+  // Storybook
+  "forwardPorts": [6006],
+
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["oxc.oxc-vscode", "anthropic.claude-code", "editorconfig.editorconfig"],
+      "settings": {
+        "editor.defaultFormatter": "oxc.oxc-vscode",
+        "editor.formatOnSave": true
+      }
+    }
+  }
+}

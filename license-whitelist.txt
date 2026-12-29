@@ -1,0 +1,8 @@
+# 使ってよい、依存パッケージのライセンス（SPDX の ID を 1 行に 1 つ）。`pnpm license:check` と CI が読む。
+# 緩いライセンスだけにする。GPL・AGPL・SSPL のものは、ここに足さずに別のパッケージに替える。
+MIT
+Apache-2.0
+BSD-2-Clause
+BSD-3-Clause
+ISC
+0BSD

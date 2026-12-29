@@ -1,0 +1,59 @@
+{
+  "name": "oshinagaki-clip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "X の名前からコミケの配置を読み取り、お品書きリストを作る Chrome 拡張機能 (Manifest V3 / TypeScript)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "rspack build",
+    "dev": "rspack build --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "vitest run",
+    "test:e2e": "pnpm run build && playwright test",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "license:check": "pnpm dlx license-checker-rseidelsohn@5.0.1 --production --excludePrivatePackages --onlyAllow \"$(grep -v '^#' license-whitelist.txt | grep . | paste -sd ';')\"",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@rspack/cli": "^2.3.7",
+    "@rspack/core": "^2.3.7",
+    "@storybook/addon-docs": "^11.1.1",
+    "@storybook/react-vite": "^11.1.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "postcss": "^8.5.35",
+    "postcss-loader": "^8.2.2",
+    "storybook": "^11.1.1",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

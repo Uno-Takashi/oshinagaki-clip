@@ -1,0 +1,4 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": ["dist", "storybook-static", "pnpm-lock.yaml", ".specify", ".claude", "*.md"]
+}

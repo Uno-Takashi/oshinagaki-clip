@@ -1,0 +1,11 @@
+/* X に差し込む Shadow DOM の中だけに当てる。ページには出さない。 */
+@import "tailwindcss";
+@import "./theme.css";
+
+@layer base {
+  /* 継承される X の文字の設定を切る。大きさは rem なので、X の「文字サイズ」の設定には付いていく。 */
+  :host {
+    all: initial;
+    @apply font-sans;
+  }
+}

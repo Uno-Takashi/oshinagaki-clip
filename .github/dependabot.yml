@@ -1,0 +1,25 @@
+version: 2
+
+# cooldown: 公開から 1 日たった版だけを候補にする。
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 1 }
+    commit-message: { prefix: ci }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 1 }
+    commit-message: { prefix: build }
+    groups:
+      react: { patterns: ["react", "react-dom", "@types/react", "@types/react-dom"] }
+      rspack: { patterns: ["@rspack/*"] }
+      storybook: { patterns: ["storybook", "@storybook/*"] }
+      tailwindcss: { patterns: ["tailwindcss", "@tailwindcss/*"] }
+      oxc: { patterns: ["oxlint", "oxfmt"] }
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 1 }
+    commit-message: { prefix: build }

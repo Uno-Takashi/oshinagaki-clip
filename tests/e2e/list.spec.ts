@@ -1,0 +1,156 @@
+import { readFile } from "node:fs/promises";
+
+import AxeBuilder from "@axe-core/playwright";
+
+import { circle, placement, SAMPLES } from "../support/circles";
+
+import { expect, test } from "./extension";
+import { serveFakeX } from "./fakeX";
+
+test.beforeEach(({ context }) => serveFakeX(context, {}));
+
+test("日ごとに分け、歩く順に並べる", async ({ openList }) => {
+  const page = await openList(SAMPLES);
+  await expect(page.getByRole("tab")).toHaveText([
+    /1日目.*12\/29\(火\) 1件/,
+    /2日目.*1件/,
+    /3日目.*5件/,
+  ]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([/東1/, /東2/, /東7/, /西1/]);
+  await expect(page.getByRole("listitem").locator("p").first()).toHaveText("ア19ab");
+  await expect(page.getByRole("region", { name: "東2" }).getByRole("link")).toHaveText([
+    /きつねうどん部/,
+    /ねこやま/,
+  ]);
+});
+
+test("回った印・優先は、開き直しても残る", async ({ openList, stored }) => {
+  const page = await openList([circle()]);
+  await page.getByRole("checkbox", { name: "ねこやまを回った" }).click();
+  await page.getByRole("button", { name: "ねこやまを優先" }).click();
+  await expect.poll(stored).toMatchObject([{ starred: true, placements: [{ done: true }] }]);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "ねこやまを回った" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "ねこやまを優先" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("名前・場所・メモで探し、まだのものだけにできる", async ({ openList }) => {
+  const page = await openList(SAMPLES);
+  const search = page.getByRole("searchbox");
+  await search.fill("ア４７");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await search.fill("売り切れ");
+  await expect(page.getByRole("link", { name: /ねこやま/ })).toBeVisible();
+  await search.fill("");
+  await page.getByRole("checkbox", { name: "まだのみ" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(4);
+});
+
+test("お品書きを大きく見て、めくり、外せる", async ({ openList, stored }) => {
+  const page = await openList([SAMPLES[0] ?? circle()]);
+  await page.getByRole("button", { name: /お品書きを見る/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("1 / 3")).toBeVisible();
+  await dialog.getByRole("button", { name: "次の画像" }).click();
+  await expect(dialog.getByText("2 / 3")).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "ポストを開く" })).toHaveAttribute(
+    "href",
+    "https://x.com/neko_yama/status/2000000000000000001",
+  );
+  await dialog.getByRole("button", { name: "このお品書きを外す" }).click();
+  await expect.poll(stored).toMatchObject([{ menus: [{ postId: "1999999999999999999" }] }]);
+});
+
+test("編集で、場所を増やせる", async ({ openList, stored }) => {
+  const page = await openList([circle({ placements: [placement({ done: true })] })]);
+  await page.getByRole("button", { name: "ねこやまを編集" }).click();
+  await page.getByRole("button", { name: "場所を増やす" }).click();
+  const second = page.getByRole("group", { name: "場所 2" });
+  await second.getByRole("button", { name: "1日目(火)" }).click();
+  await second.getByLabel("ホール").selectOption("西1");
+  await second.getByLabel("ブロック").selectOption("め");
+  await second.getByLabel("番号").fill("35");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect.poll(stored).toMatchObject([
+    {
+      placements: [
+        { day: 1, block: "め", done: false },
+        { day: 3, block: "ネ", done: true },
+      ],
+    },
+  ]);
+});
+
+test("別のタブで足したものが、すぐ現れる", async ({ context, openList }) => {
+  const page = await openList();
+  await expect(page.getByText("3日目のサークルは、まだありません")).toBeVisible();
+  await context
+    .serviceWorkers()[0]
+    ?.evaluate((added) => chrome.storage.local.set({ "circle:C109:neko_yama": added }), circle());
+  await expect(page.getByRole("link", { name: /ねこやま/ })).toBeVisible();
+});
+
+test("書き出したものが読み込める", async ({ openList, stored }) => {
+  const page = await openList(SAMPLES);
+  const before = await stored();
+  const save = async (item: string) => {
+    await page.getByRole("button", { name: "書き出す" }).click();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("menuitem", { name: item }).click(),
+    ]);
+    return readFile(await file.path(), "utf8");
+  };
+  const csv = await save("CSV を保存（表計算）");
+  expect(csv.split("\r\n")).toHaveLength(SAMPLES.length + 3);
+  const backup = await save("控えを保存（JSON）");
+
+  await page.evaluate(() => chrome.storage.local.clear());
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+  await page.getByLabel("控えのファイル").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(backup),
+  });
+  await expect(page.getByText(`${SAMPLES.length}件を読み込みました。`)).toBeVisible();
+  expect(await stored()).toEqual(before);
+
+  await page.getByLabel("控えのファイル").setInputFiles({
+    name: "other.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"a":1}'),
+  });
+  await expect(
+    page.getByText("このファイルは、お品書きクリップの控えではありません。"),
+  ).toBeVisible();
+  expect(await stored()).toEqual(before);
+});
+
+test("開催中はその日を、閉会の後は次の日を開く", async ({ openList }) => {
+  const selected = async (now: string) =>
+    (await openList(SAMPLES, now)).getByRole("tab", { selected: true });
+  await expect(await selected("2026-12-20T12:00:00+09:00")).toHaveText(/1日目/);
+  await expect(await selected("2026-12-30T10:00:00+09:00")).toHaveText(/2日目/);
+  await expect(await selected("2026-12-30T16:30:00+09:00")).toHaveText(/3日目/);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`axe の違反が無い（${colorScheme}）`, async ({ openList }) => {
+    const page = await openList(SAMPLES);
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const violations = async () => (await new AxeBuilder({ page }).analyze()).violations;
+    expect(await violations()).toEqual([]);
+    await page.getByRole("button", { name: "ねこやま🐾を編集" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await violations()).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "ねこやま🐾のお品書きを見る" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await violations()).toEqual([]);
+  });
+}

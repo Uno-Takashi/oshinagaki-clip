@@ -19,6 +19,7 @@ pnpm package           # リリースの zip。版は package.json と public/ma
 ```
 
 画面を変えたら、`pnpm build` の後に `node scripts/screenshots.ts` で README の画像を撮り直す（日本語のフォントが要る）。
+アイコンは `public/icon/icon.svg` を直し、`node scripts/icons.mjs` で PNG を作り直す。
 
 ## 作り
 

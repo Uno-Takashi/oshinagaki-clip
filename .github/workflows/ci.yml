@@ -15,7 +15,7 @@ permissions:
 
 env:
   # Dependabot はこの版を見ない。package.json の "packageManager" と揃える。
-  PNPM_VERSION: 12.30.1
+  PNPM_VERSION: 12.31.0
 
 jobs:
   checks:

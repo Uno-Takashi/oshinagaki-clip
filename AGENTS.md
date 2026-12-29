@@ -55,3 +55,5 @@ src/
 - content script は追加のチャンクを読めない。`rspack.config.ts` の `asyncChunks: false` と `splitChunks: false` を外さない。
 - 権限と対象のサイトを増やすときは、仕様と `PRIVACY.md` に理由を書く。
 - 利用者に見える変更は `CHANGELOG.md` の `## Unreleased` に書く。
+- GitHub flow で進める。`main` に直接コミットせず、`main` から短いブランチを切って PR を出し、CI が通ってから squash で
+  マージする。マージしたブランチは消す。

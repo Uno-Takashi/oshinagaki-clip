@@ -66,23 +66,29 @@ function readArtwork(root: ParentNode, number: string): Target | null {
   };
 }
 
-/** 一覧の 1 件。画像・題名・作者が縦に並ぶので、作者の行の下に置く。 */
+/**
+ * 一覧の 1 件。画像・題名・作者が縦に並ぶので、作者の行の下に置く。
+ * 1 件を囲む要素は、ログインしていれば `div`、していなければ `li` で当てにならない。作品へのリンクが 1 つの作品だけを
+ * 指す、いちばん内側の要素を 1 件とみなす。
+ */
 function readThumbnail(author: Element): Target | null {
-  const item = author.closest("li");
   const page = hrefPage(author);
-  if (!item || page?.type !== "users" || trimmed(author) === "") return null;
+  if (page?.type !== "users" || trimmed(author) === "" || author.closest("h2")) return null;
   let anchor = author;
   while (anchor.parentElement && !anchor.parentElement.querySelector(ARTWORK)) {
     anchor = anchor.parentElement;
   }
-  if (!item.contains(anchor.parentElement)) return null;
-  const title = [...item.querySelectorAll(ARTWORK)].find((link) => trimmed(link) !== "");
-  const artwork = hrefPage(title ?? null);
+  const links = [...(anchor.parentElement?.querySelectorAll(ARTWORK) ?? [])];
+  const numbers = new Set(links.map((link) => hrefPage(link)?.number));
+  const [number] = numbers;
+  if (!number || numbers.size !== 1) return null;
+  // 画像のリンクにも、枚数や「R-18」の文字が入る。題名はその後に並ぶ。
+  const title = trimmed(links.findLast((link) => trimmed(link) !== ""));
   return {
     kind: "post",
     handle: pixivId(page.number),
-    candidate: readCached(trimmed(author), trimmed(title)),
-    menu: artwork ? menuOf(artwork.number, trimmed(title), null) : null,
+    candidate: readCached(trimmed(author), title),
+    menu: menuOf(number, title, null),
     anchor,
   };
 }
@@ -96,7 +102,7 @@ function find(root: ParentNode, path: string): Target[] {
 
   const main = settled && page.type === "users" ? readProfile(root, page.number) : null;
   const artwork = settled && page.type === "artworks" ? readArtwork(root, page.number) : null;
-  const posts = [artwork, ...[...root.querySelectorAll(`li ${AUTHOR}`)].map(readThumbnail)]
+  const posts = [artwork, ...[...root.querySelectorAll(AUTHOR)].map(readThumbnail)]
     .filter((target) => target !== null)
     .filter((target) => target.candidate.related);
   return main ? [main, ...posts] : posts;

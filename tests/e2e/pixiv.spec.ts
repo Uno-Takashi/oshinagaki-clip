@@ -10,37 +10,44 @@ const KUJIRA: FakeUser = { id: "10000002", name: "くじら" };
 const USAGI: FakeUser = { id: "10000003", name: "うさぎ C109 2日目西あ73a", bio: "絵を描きます" };
 const MENU = { id: "20000001", title: "【C109】お品書き", author: NEKO };
 
-test("作品の一覧で、配置を書いた作者にだけ出す", async ({ context, page, stored }) => {
-  await serveFakePixiv(context, {
-    works: [
-      MENU,
-      { id: "20000002", title: "ふつうの絵", author: NEKO },
-      { id: "20000003", title: "夕焼け", author: KUJIRA },
-    ],
-  });
-  await page.goto("https://www.pixiv.net/tags/C109");
-  const buttons = page.getByRole("button", { name: /ねこやまをお品書きリストに追加/ });
-  await expect(buttons).toHaveText(["3日目 東2 ネ03a", "3日目 東2 ネ03a"]);
-  await expect(page.getByRole("button")).toHaveCount(2);
-
-  // お品書きでない作品からは、場所だけが入る。
-  await buttons.nth(1).click();
-  await expect.poll(stored).toMatchObject([{ handle: "pixiv:10000001", menus: [] }]);
-  await page.getByRole("button", { name: /お品書きを追加/ }).click();
-  await expect.poll(stored).toMatchObject([
-    {
-      name: "ねこやま",
-      placements: [{ day: 3, area: "東", hall: 2, block: "ネ", number: 3, side: "a" }],
-      menus: [
-        {
-          postId: "pixiv:20000001",
-          images: ["https://embed.pixiv.net/artwork.php?illust_id=20000001"],
-        },
+for (const signedIn of [false, true]) {
+  test(`作品の一覧で、配置を書いた作者にだけ出す（${signedIn ? "ログイン中" : "未ログイン"}）`, async ({
+    context,
+    page,
+    stored,
+  }) => {
+    await serveFakePixiv(context, {
+      signedIn,
+      works: [
+        { ...MENU, pages: 2 },
+        { id: "20000002", title: "ふつうの絵", author: NEKO },
+        { id: "20000003", title: "夕焼け", author: KUJIRA },
       ],
-    },
-  ]);
-  await expect(page.getByRole("button", { name: /リスト済み/ })).toHaveCount(2);
-});
+    });
+    await page.goto("https://www.pixiv.net/tags/C109");
+    const buttons = page.getByRole("button", { name: /ねこやまをお品書きリストに追加/ });
+    await expect(buttons).toHaveText(["3日目 東2 ネ03a", "3日目 東2 ネ03a"]);
+    await expect(page.getByRole("button")).toHaveCount(2);
+
+    // お品書きでない作品からは、場所だけが入る。
+    await buttons.nth(1).click();
+    await expect.poll(stored).toMatchObject([{ handle: "pixiv:10000001", menus: [] }]);
+    await page.getByRole("button", { name: /お品書きを追加/ }).click();
+    await expect.poll(stored).toMatchObject([
+      {
+        name: "ねこやま",
+        placements: [{ day: 3, area: "東", hall: 2, block: "ネ", number: 3, side: "a" }],
+        menus: [
+          {
+            postId: "pixiv:20000001",
+            images: ["https://embed.pixiv.net/artwork.php?illust_id=20000001"],
+          },
+        ],
+      },
+    ]);
+    await expect(page.getByRole("button", { name: /リスト済み/ })).toHaveCount(2);
+  });
+}
 
 test("作品のページでは、説明とタグからも読む", async ({ context, page, stored }) => {
   await serveFakePixiv(context, {

@@ -13,7 +13,7 @@ import type { CircleRepository } from "./ports";
 
 export type CircleEdit = Partial<Pick<Circle, "name" | "placements" | "memo" | "starred">>;
 
-/** リストへの操作。X のボタンとリストの画面が共有する。 */
+/** リストへの操作。ページのボタンとリストの画面が共有する。 */
 export function createCircleList(
   repository: CircleRepository,
   now = () => new Date().toISOString(),

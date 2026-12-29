@@ -17,7 +17,7 @@ import { type Candidate, type Circle, placementLabel } from "@/domain/circle";
 import { dayLabel } from "@/domain/event";
 import type { Warning } from "@/domain/parser";
 
-import type { Target } from "./dom/targets";
+import type { Target } from "./dom/target";
 
 const WARNINGS: Record<Warning, string> = {
   "day-conflict": "日付の書き方が食い違っています。合っているか確かめてください。",
@@ -66,9 +66,11 @@ export function CircleButton({ target, known, list, overlay }: Props) {
   const [failed, setFailed] = useState(false);
   const [popover] = useState(() => createPopoverHandle());
   const triggerId = useId();
-  const { candidate, handle, menu } = target;
+  const { candidate, menu } = target;
   const action = actionOf(target, known);
   const name = known?.name ?? candidate.name;
+  // 別のサイトで追加したサークルなら、そちらに足す。
+  const handle = known?.handle ?? target.handle;
 
   // 拡張機能が更新されると、開いたままのタブからは保存できなくなる。
   const run = (work: Promise<void>) => {
@@ -83,13 +85,8 @@ export function CircleButton({ target, known, list, overlay }: Props) {
     else if (action === "add-menu") run(list.add({ handle, name, placements: [], menu }));
     else setOpen(wanted);
   };
-  const submit = ({ name: newName, placements, memo }: CircleFormValue) => {
-    run(
-      known
-        ? list.edit(handle, { name: newName, placements, memo })
-        : list.add({ handle, name: newName, placements, menu, memo }),
-    );
-  };
+  const submit = (value: CircleFormValue) =>
+    run(known ? list.edit(handle, value) : list.add({ handle, menu, ...value }));
 
   const view = {
     add: {
@@ -101,7 +98,7 @@ export function CircleButton({ target, known, list, overlay }: Props) {
     "add-menu": {
       icon: <ImagePlusIcon />,
       text: "お品書きを追加",
-      label: `お品書きを追加: このポストを${name}のお品書きに追加`,
+      label: `お品書きを追加: ${name}のお品書きに追加`,
       hint: undefined,
     },
     form: {

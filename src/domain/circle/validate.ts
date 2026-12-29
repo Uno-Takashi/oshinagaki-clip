@@ -1,5 +1,6 @@
 import { AREAS, CURRENT_EVENT } from "../event";
 
+import { isAccount, isMenuImage, isPostId } from "./account";
 import { mergeMenus, mergePlacements } from "./circle";
 import type { Circle, Menu, Placement } from "./types";
 
@@ -8,10 +9,6 @@ const isObject = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isDate = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
-
-export const IMAGE_ORIGIN = "https://pbs.twimg.com/";
-export const isHandle = (value: unknown): value is string =>
-  typeof value === "string" && /^\w{1,15}$/.test(value);
 
 function toPlacement(value: unknown): Placement | null {
   if (!isObject(value)) return null;
@@ -39,14 +36,10 @@ function toPlacement(value: unknown): Placement | null {
 function toMenu(value: unknown): Menu | null {
   if (!isObject(value)) return null;
   const { postId, images, postedAt } = value;
-  if (typeof postId !== "string" || !/^\d{1,25}$/.test(postId)) return null;
+  if (!isPostId(postId)) return null;
   return {
     postId,
-    images: Array.isArray(images)
-      ? images
-          .filter((i): i is string => typeof i === "string" && i.startsWith(IMAGE_ORIGIN))
-          .slice(0, 4)
-      : [],
+    images: Array.isArray(images) ? images.filter(isMenuImage).slice(0, 4) : [],
     postedAt: isDate(postedAt) ? postedAt : null,
   };
 }
@@ -57,7 +50,7 @@ const compact = <T>(values: (T | null)[]): T[] => values.filter((value) => value
 export function toCircle(value: unknown): Circle | null {
   if (!isObject(value)) return null;
   const { handle, name, placements, menus, memo, addedAt, updatedAt } = value;
-  if (!isHandle(handle) || value["event"] !== CURRENT_EVENT.id) return null;
+  if (!isAccount(handle) || value["event"] !== CURRENT_EVENT.id) return null;
   if (typeof name !== "string" || !Array.isArray(placements)) return null;
   const valid = mergePlacements([], compact(placements.map(toPlacement)));
   if (valid.length === 0) return null;

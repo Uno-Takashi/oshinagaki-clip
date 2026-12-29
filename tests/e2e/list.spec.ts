@@ -5,9 +5,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { circle, placement, SAMPLES } from "../support/circles";
 
 import { expect, test } from "./extension";
+import { serveFakePixiv } from "./fakePixiv";
 import { serveFakeX } from "./fakeX";
 
-test.beforeEach(({ context }) => serveFakeX(context, {}));
+test.beforeEach(async ({ context }) => {
+  await serveFakeX(context, {});
+  await serveFakePixiv(context, {});
+});
 
 test("日ごとに分け、歩く順に並べる", async ({ openList }) => {
   const page = await openList(SAMPLES);

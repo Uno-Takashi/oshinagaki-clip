@@ -1,21 +1,19 @@
 import { useSyncExternalStore } from "react";
 
 import type { CircleRepository } from "@/application/ports";
-import { type Circle, circleId } from "@/domain/circle";
+import type { Circle } from "@/domain/circle";
 
 export interface CirclesState {
   loaded: boolean;
   circles: Circle[];
-  byId: ReadonlyMap<string, Circle>;
 }
 
 /** 保存されているサークルを持ち、変更に追従する。1 ページに 1 つ作る。 */
 export function createCirclesStore(repository: CircleRepository) {
-  let state: CirclesState = { loaded: false, circles: [], byId: new Map() };
+  let state: CirclesState = { loaded: false, circles: [] };
   const listeners = new Set<() => void>();
   const reload = async () => {
-    const circles = await repository.list();
-    state = { loaded: true, circles, byId: new Map(circles.map((c) => [circleId(c.handle), c])) };
+    state = { loaded: true, circles: await repository.list() };
     for (const listener of listeners) listener();
   };
   repository.subscribe(() => void reload());

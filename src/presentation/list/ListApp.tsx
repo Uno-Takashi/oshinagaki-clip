@@ -182,7 +182,7 @@ export function ListApp({ circles: store, list, today, onOpenTab }: Props) {
       {editedCircle && (
         <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
           <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto">
-            <DialogTitle>@{editedCircle.handle} を編集</DialogTitle>
+            <DialogTitle>{editedCircle.name} を編集</DialogTitle>
             <CircleForm
               name={editedCircle.name}
               drafts={editedCircle.placements.map((p) => toDraft(p))}
@@ -216,7 +216,8 @@ function NoCircles({ day }: { day: Day }) {
         </EmptyMedia>
         <EmptyTitle>{dayLabel(day)}のサークルは、まだありません</EmptyTitle>
         <EmptyDescription>
-          X でサークルのポストかプロフィールを開き、名前のそばに出るボタンを押すと、ここに並びます。
+          X か pixiv
+          でサークルのポストやプロフィールを開き、名前のそばに出るボタンを押すと、ここに並びます。
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

@@ -3,7 +3,14 @@ import { ImagesIcon, PencilIcon, StarIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { type Entry, placementKey, placementLabel, postUrl, profileUrl } from "@/domain/circle";
+import {
+  accountLabel,
+  type Entry,
+  placementKey,
+  placementLabel,
+  postUrl,
+  profileUrl,
+} from "@/domain/circle";
 
 interface Props {
   entry: Entry;
@@ -54,7 +61,7 @@ export function EntryRow({
           className="flex w-fit max-w-full flex-wrap items-baseline gap-x-1.5 rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span className="min-w-0 break-words">{name}</span>
-          <span className="text-xs font-normal text-muted-foreground">@{handle}</span>
+          <span className="text-xs font-normal text-muted-foreground">{accountLabel(handle)}</span>
         </a>
         {memo && <p className="text-sm whitespace-pre-wrap">{memo}</p>}
         {others.length > 0 && (

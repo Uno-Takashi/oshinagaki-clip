@@ -1,10 +1,8 @@
 import { type ComiketEvent, CURRENT_EVENT, dayLabel, hallIndex } from "../event";
 import type { ParsedPlacement } from "../parser";
 
+import { circleId, isPixiv } from "./account";
 import type { Circle, Menu, Placement } from "./types";
-
-/** X の ID は大文字・小文字を区別しない。 */
-export const circleId = (handle: string): string => handle.toLowerCase();
 
 /** 例: "東2 ネ03a" */
 export function spaceLabel(
@@ -41,6 +39,30 @@ export function comparePlacements(
   );
 }
 
+/** 同じスペースか。a と b は別の人だが、書かれていないものや ab は重なる。 */
+const sharesSpace = (a: Placement, b: Placement): boolean =>
+  placementKey(a) === placementKey(b) && (a.side.includes(b.side) || b.side.includes(a.side));
+
+/**
+ * リストにある、同じサークル。X と pixiv の ID を結ぶ情報は無いので、別のサイトのものとはスペースで見分ける。
+ */
+export function findCircle(
+  circles: Circle[],
+  handle: string,
+  placements: Placement[],
+): Circle | null {
+  const id = circleId(handle);
+  return (
+    circles.find((circle) => circleId(circle.handle) === id) ??
+    circles.find(
+      (circle) =>
+        isPixiv(circle.handle) !== isPixiv(handle) &&
+        circle.placements.some((known) => placements.some((p) => sharesSpace(known, p))),
+    ) ??
+    null
+  );
+}
+
 /** 同じ場所を 1 つにまとめて並べる。`done` と a/b は失わない。 */
 export function mergePlacements(known: Placement[], added: Placement[]): Placement[] {
   const merged = new Map(known.map((p) => [placementKey(p), p]));
@@ -60,9 +82,11 @@ export function mergePlacements(known: Placement[], added: Placement[]): Placeme
   return [...merged.values()].toSorted((a, b) => comparePlacements(a, b));
 }
 
-/** ポストの ID は時刻順に増える。桁が多いので数値にはしない。 */
+/** ID は時刻順に増える。桁が多いので数値にはしない。大きく見られる X の画像を先にする。 */
 const compareMenus = (a: Menu, b: Menu) =>
-  b.postId.length - a.postId.length || (a.postId < b.postId ? 1 : a.postId > b.postId ? -1 : 0);
+  Number(isPixiv(a.postId)) - Number(isPixiv(b.postId)) ||
+  b.postId.length - a.postId.length ||
+  (a.postId < b.postId ? 1 : a.postId > b.postId ? -1 : 0);
 
 export function mergeMenus(known: Menu[], added: Menu[]): Menu[] {
   const merged = new Map(known.map((menu) => [menu.postId, menu]));
@@ -105,7 +129,3 @@ export function mergeCircles(known: Circle, imported: Circle): Circle {
     addedAt: known.addedAt < imported.addedAt ? known.addedAt : imported.addedAt,
   };
 }
-
-export const profileUrl = (handle: string): string => `https://x.com/${handle}`;
-export const postUrl = (handle: string, postId: string): string =>
-  `https://x.com/${handle}/status/${postId}`;

@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { type Entry, placementLabel, postUrl } from "@/domain/circle";
+import { type Entry, isPixiv, placementLabel, postUrl } from "@/domain/circle";
 
 interface Props {
   entry: Entry;
@@ -28,7 +28,7 @@ export function MenuDialog({ entry: { circle, placement }, onClose, onRemove }: 
           <DialogTitle className="leading-snug">{circle.name}</DialogTitle>
           <DialogDescription>
             {placementLabel(placement)}
-            {menu.postedAt && ` ・ ${dateFormat.format(new Date(menu.postedAt))} のポスト`}
+            {menu.postedAt && ` ・ ${dateFormat.format(new Date(menu.postedAt))} `}
           </DialogDescription>
         </div>
         <img
@@ -69,7 +69,7 @@ export function MenuDialog({ entry: { circle, placement }, onClose, onRemove }: 
             className={buttonVariants({ variant: "outline" })}
           >
             <ExternalLinkIcon />
-            ポストを開く
+            {isPixiv(menu.postId) ? "作品を開く" : "ポストを開く"}
           </a>
           <Button
             variant="ghost"

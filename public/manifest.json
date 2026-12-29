@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "即売イベントお品書きクリップ",
   "short_name": "お品書きクリップ",
-  "description": "X の名前からコミケの配置（日・ホール・スペース）を読み取り、ワンクリックでお品書きリストを作ります。",
+  "description": "X と pixiv の名前からコミケの配置（日・ホール・スペース）を読み取り、ワンクリックでお品書きリストを作ります。",
   "version": "0.1.0",
   "minimum_chrome_version": "120",
   "icons": {
@@ -16,7 +16,7 @@
   "permissions": ["storage", "sidePanel"],
   "content_scripts": [
     {
-      "matches": ["https://x.com/*"],
+      "matches": ["https://x.com/*", "https://www.pixiv.net/*"],
       "js": ["js/content.js"],
       "run_at": "document_idle"
     }

@@ -39,6 +39,7 @@ export const SAMPLES: Circle[] = [
   circle({
     name: "ねこやま🐾",
     menus: [menu("2000000000000000001", 2), menu("1999999999999999999", 1)],
+    placements: [placement()],
     memo: "新刊セット 1500円\n売り切れ注意",
     starred: true,
   }),
@@ -46,7 +47,14 @@ export const SAMPLES: Circle[] = [
     handle: "kujira_b",
     name: "くじら商会（海辺同好会）",
     placements: [
-      placement({ day: 1, area: "南", hall: 2, block: "c", number: 34, side: "b" }),
+      placement({
+        day: 1,
+        area: "南",
+        hall: 2,
+        block: "c",
+        number: 34,
+        side: "b",
+      }),
       placement({ hall: 1, block: "ア", number: 19, side: "ab", done: true }),
     ],
     menus: [menu("2000000000000000003", 1)],
@@ -54,14 +62,21 @@ export const SAMPLES: Circle[] = [
   circle({
     handle: "tanuki_d",
     name: "たぬき印刷所",
-    placements: [placement({ area: "東", hall: 7, block: "A", number: 26, side: "a" })],
+    placements: [placement({ area: "東", hall: 7, block: "A", number: 26 })],
     menus: [menu("2000000000000000005", 4)],
   }),
   circle({
-    handle: "hitsuji_z",
+    handle: "pixiv:10000001",
     name: "ひつじ",
     placements: [
       placement({ area: "西", hall: 1, block: "め", number: 35, side: "ab", consigned: true }),
+    ],
+    menus: [
+      {
+        postId: "pixiv:20000001",
+        images: ["https://embed.pixiv.net/artwork.php?illust_id=20000001"],
+        postedAt: "2026-12-27T12:00:00.000Z",
+      },
     ],
     memo: "既刊だけ",
   }),

@@ -7,13 +7,15 @@ import { chromeCircleRepository } from "@/infrastructure/ChromeCircleRepository"
 import { ContentApp } from "./ContentApp";
 import { createPageStore } from "./dom/pageStore";
 import { createShadowMount } from "./dom/shadow";
+import { pixiv } from "./dom/sites/pixiv";
+import { x } from "./dom/sites/x";
 
 const overlay = createShadowMount("oshinagaki-clip-overlay");
-// X のヘッダーやダイアログより手前に出す。
+// ページのヘッダーやダイアログより手前に出す。
 overlay.host.style.cssText = "position:relative;z-index:9999";
 document.body.append(overlay.host);
 
-const page = createPageStore();
+const page = createPageStore(location.hostname === "www.pixiv.net" ? pixiv : x);
 page.start();
 
 createRoot(document.createElement("div")).render(

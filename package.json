@@ -2,7 +2,7 @@
   "name": "oshinagaki-clip",
   "version": "0.1.0",
   "private": true,
-  "description": "X の名前からコミケの配置を読み取り、お品書きリストを作る Chrome 拡張機能 (Manifest V3 / TypeScript)",
+  "description": "X と pixiv の名前からコミケの配置を読み取り、お品書きリストを作る Chrome 拡張機能 (Manifest V3 / TypeScript)",
   "license": "MIT",
   "type": "module",
   "scripts": {

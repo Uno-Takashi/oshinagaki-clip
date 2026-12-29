@@ -1,7 +1,7 @@
 import { type Theme, themeOf } from "@/styles/theme";
 
 import { createShadowMount, type ShadowMount } from "./shadow";
-import { findTargets, type Target } from "./targets";
+import type { Site, Target } from "./target";
 
 export interface MountedTarget extends Target {
   id: string;
@@ -25,16 +25,16 @@ const signatureOf = ({ kind, handle, candidate, menu }: Target) =>
   JSON.stringify([kind, handle, candidate, menu]);
 
 /**
- * X の画面の変化を追い、ボタンの置き場所を作っては片付ける。中身は React が描く（`ContentApp`）。
+ * ページの変化を追い、ボタンの置き場所を作っては片付ける。中身は React が描く（`ContentApp`）。
  */
-export function createPageStore() {
+export function createPageStore(site: Site) {
   const mounted = new Map<Element, Mounted>();
   const listeners = new Set<() => void>();
   let state: PageState = { theme: "light", targets: [] };
   let count = 0;
 
   const scan = (): void => {
-    const found = findTargets(document, location.pathname);
+    const found = site.find(document, location.pathname);
     const anchors = new Set(found.map((target) => target.anchor));
     let changed = false;
 
@@ -51,10 +51,7 @@ export function createPageStore() {
         const mount = known?.mount ?? createShadowMount("oshinagaki-clip-button");
         const id = known?.id ?? `target-${(count += 1)}`;
         mount.host.dataset["kind"] = target.kind;
-        mount.host.style.cssText =
-          target.kind === "post"
-            ? "display:inline-flex;flex:none;align-self:flex-start;margin-inline-start:6px"
-            : "display:flex;align-self:flex-start;margin-block-start:10px";
+        mount.host.style.cssText = site.layout[target.kind];
         mounted.set(target.anchor, {
           mount,
           id,
@@ -91,8 +88,7 @@ export function createPageStore() {
         subtree: true,
         childList: true,
         characterData: true,
-        // 画像は後から入る。
-        attributeFilter: ["src"],
+        attributeFilter: site.attributes,
       });
       // 配色の切り替えは body の style に出る。
       new MutationObserver(schedule).observe(document.body, {

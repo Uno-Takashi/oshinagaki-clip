@@ -27,6 +27,8 @@ const EMPTY: ParseResult = {
   days: [],
   name: "",
 };
+/** お品書きの知らせに使われる言葉。 */
+export const announcesMenu = (text: string): boolean => /お?品書|おしながき|新刊|頒布/.test(text);
 const isReady = (p: ParsedPlacement) => toPlacement(p) !== null;
 const current = (result: ParseResult): ParseResult =>
   result.pastEvent === null ? result : { ...EMPTY, name: result.name };
@@ -53,7 +55,7 @@ export function readCandidate(nameText: string, bodyText: string): Candidate {
   const ready = placements.map(toPlacement).filter((p) => p !== null);
   const draft = ready.length > 0 ? null : (placements[0] ?? null);
   const used = ready.length > 0 ? placements.filter(isReady) : placements.slice(0, 1);
-  const announces = body.mentioned && /お?品書|おしながき|新刊|頒布/.test(bodyText);
+  const announces = body.mentioned && announcesMenu(bodyText);
   return {
     name: name.name,
     ready,

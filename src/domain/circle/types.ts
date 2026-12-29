@@ -13,14 +13,16 @@ export interface Placement {
   done: boolean;
 }
 
-/** お品書きのポスト。 */
+/** お品書きのポストか作品。 */
 export interface Menu {
+  /** X のポストの番号か、`pixiv:<作品の番号>`。 */
   postId: string;
   images: string[];
   postedAt: string | null;
 }
 
 export interface Circle {
+  /** X の ID か、`pixiv:<番号>`。 */
   handle: string;
   event: string;
   name: string;

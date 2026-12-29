@@ -27,7 +27,7 @@ interface Props {
   onRemove?: () => void;
 }
 
-/** サークルの配置とメモを入れるフォーム。X のポップオーバーと、リストの編集で使う。 */
+/** サークルの配置とメモを入れるフォーム。ページのポップオーバーと、リストの編集で使う。 */
 export function CircleForm({
   name,
   drafts,

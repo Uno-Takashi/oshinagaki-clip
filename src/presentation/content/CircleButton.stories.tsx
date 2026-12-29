@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 
 import { createCircleList } from "@/application/circleList";
 import { createCirclesStore, useCircles } from "@/components/useCircles";
-import { type Circle, circleId, readCandidate } from "@/domain/circle";
+import { type Circle, findCircle, readCandidate } from "@/domain/circle";
 
 import { circle, placement } from "../../../tests/support/circles";
 import { memoryRepository } from "../../../tests/support/memoryRepository";
@@ -27,7 +27,7 @@ function Scene({ name, body, kind, images, saved }: SceneProps) {
     const repository = memoryRepository(saved);
     return { store: createCirclesStore(repository), list: createCircleList(repository) };
   }, [saved]);
-  const { byId } = useCircles(store);
+  const { circles } = useCircles(store);
   const candidate = useMemo(() => readCandidate(name, body), [name, body]);
   const menu = images
     ? { postId: "2000000000000000001", images: [], postedAt: "2026-12-28T03:00:00.000Z" }
@@ -39,7 +39,7 @@ function Scene({ name, body, kind, images, saved }: SceneProps) {
         <CircleButton
           key={`${name}\n${body}`}
           target={{ kind, handle: HANDLE, candidate, menu, anchor: overlay }}
-          known={byId.get(circleId(HANDLE)) ?? null}
+          known={findCircle(circles, HANDLE, candidate.ready)}
           list={list}
           overlay={overlay}
         />
@@ -49,7 +49,7 @@ function Scene({ name, body, kind, images, saved }: SceneProps) {
   );
 }
 
-/** X の名前の横に出すボタン。`name` と `body` を書き換えて、読み取りを試せる。 */
+/** X と pixiv の名前のそばに出すボタン。`name` と `body` を書き換えて、読み取りを試せる。 */
 const meta = {
   title: "X/CircleButton",
   component: Scene,

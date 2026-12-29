@@ -1,6 +1,7 @@
 import { type ComiketEvent, CURRENT_EVENT, dateLabel, dayLabel } from "../event";
 
-import { postUrl, profileUrl, spaceLabel } from "./circle";
+import { postUrl, profileUrl } from "./account";
+import { spaceLabel } from "./circle";
 import { type Entry, groupByHall } from "./list";
 import type { Circle } from "./types";
 import { toCircle } from "./validate";

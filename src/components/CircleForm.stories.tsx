@@ -4,7 +4,7 @@ import { placement } from "../../tests/support/circles";
 import { CircleForm } from "./CircleForm";
 import { toDraft } from "./placementDraft";
 
-/** 場所とメモを入れるフォーム。X のポップオーバーと、リストの編集で使う。 */
+/** 場所とメモを入れるフォーム。ページのポップオーバーと、リストの編集で使う。 */
 const meta = {
   title: "部品/CircleForm",
   component: CircleForm,

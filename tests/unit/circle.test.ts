@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createCircleList } from "@/application/circleList";
 import {
+  findCircle,
   fromJson,
   readCandidate,
   toCircle,
@@ -127,6 +128,21 @@ describe("リスト", () => {
       order.toReversed().map((p, i) => circle({ handle: `c${i}`, placements: [p] })),
     );
     expect(entries.map((e) => e.placement)).toEqual(order);
+  });
+});
+
+describe("X と pixiv の同じサークル", () => {
+  const saved = [circle({ placements: [placement({ side: "ab" })] })];
+  it("別のサイトなら、スペースが重なれば同じとみなす", () => {
+    expect(findCircle(saved, "pixiv:1", [placement({ side: "a" })])).toBe(saved[0]);
+    expect(findCircle(saved, "pixiv:1", [placement({ day: 1 })])).toBeNull();
+    expect(
+      findCircle([circle({ placements: [placement({ side: "b" })] })], "pixiv:1", [placement()]),
+    ).toBeNull();
+  });
+  it("同じサイトなら、ID だけで見分ける", () => {
+    expect(findCircle(saved, "kujira_b", [placement({ side: "a" })])).toBeNull();
+    expect(findCircle(saved, "NEKO_YAMA", [])).toBe(saved[0]);
   });
 });
 

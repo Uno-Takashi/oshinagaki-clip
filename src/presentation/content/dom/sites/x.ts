@@ -1,33 +1,11 @@
-import { type Candidate, IMAGE_ORIGIN, isHandle, type Menu, readCandidate } from "@/domain/circle";
+import { IMAGE_ORIGIN, isHandle } from "@/domain/circle";
 
-/** ボタンを出す 1 か所。 */
-export interface Target {
-  kind: "post" | "profile";
-  handle: string;
-  candidate: Candidate;
-  /** お品書きになる、画像付きのポスト。 */
-  menu: Menu | null;
-  /** この要素のすぐ後ろにボタンを置く。 */
-  anchor: Element;
-}
-
-/** 同じ文字列を、画面が動くたびに読み直さない。 */
-const CACHE_LIMIT = 500;
-const cache = new Map<string, Candidate>();
-function readCached(name: string, body: string): Candidate {
-  const key = `${name}\u0000${body}`;
-  const known = cache.get(key);
-  if (known) return known;
-  if (cache.size >= CACHE_LIMIT) cache.clear();
-  const candidate = readCandidate(name, body);
-  cache.set(key, candidate);
-  return candidate;
-}
+import { readCached, type Site, type Target } from "../target";
 
 const testId = (id: string) => `[data-testid="${id}"]`;
 
 /** 絵文字は `<img alt>` で入っているので、文字に戻して読む。 */
-export function textOf(node: Node | null): string {
+function textOf(node: Node | null): string {
   if (!node) return "";
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
   if (node instanceof HTMLImageElement) return node.alt;
@@ -36,7 +14,7 @@ export function textOf(node: Node | null): string {
 }
 
 /** 一覧の画像は縮小版なので、大きいものの URL にする。 */
-export function largeImage(src: string): string | null {
+function largeImage(src: string): string | null {
   if (!src.startsWith(`${IMAGE_ORIGIN}media/`)) return null;
   const url = new URL(src);
   url.searchParams.set("name", "large");
@@ -100,8 +78,7 @@ function readProfile(root: ParentNode, path: string): Target | null {
   };
 }
 
-/** 画面に出ているポストとプロフィールから、ボタンを出す場所を集める。 */
-export function findTargets(root: ParentNode, path: string): Target[] {
+function find(root: ParentNode, path: string): Target[] {
   const posts = [...root.querySelectorAll(`article${testId("tweet")}`)]
     .map(readPost)
     .filter((target) => target !== null)
@@ -109,3 +86,13 @@ export function findTargets(root: ParentNode, path: string): Target[] {
   const profile = readProfile(root, path);
   return profile ? [profile, ...posts] : posts;
 }
+
+export const x: Site = {
+  find,
+  // 画像は後から入る。
+  attributes: ["src"],
+  layout: {
+    post: "display:inline-flex;flex:none;align-self:flex-start;margin-inline-start:6px",
+    profile: "display:flex;align-self:flex-start;margin-block-start:10px",
+  },
+};

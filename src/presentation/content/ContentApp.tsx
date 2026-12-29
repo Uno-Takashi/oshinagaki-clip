@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 
 import type { CircleList } from "@/application/circleList";
 import { type CirclesStore, useCircles } from "@/components/useCircles";
-import { circleId } from "@/domain/circle";
+import { findCircle } from "@/domain/circle";
 
 import { CircleButton } from "./CircleButton";
 import type { PageStore } from "./dom/pageStore";
@@ -18,7 +18,7 @@ interface Props {
 /** 1 つの React から、ポストごとの Shadow DOM へボタンを描く。 */
 export function ContentApp({ page, circles, list, overlay }: Props) {
   const { theme, targets } = useSyncExternalStore(page.subscribe, page.getState);
-  const { loaded, byId } = useCircles(circles);
+  const { loaded, circles: saved } = useCircles(circles);
 
   useLayoutEffect(() => {
     for (const root of [overlay, ...targets.map((target) => target.root)]) {
@@ -31,7 +31,7 @@ export function ContentApp({ page, circles, list, overlay }: Props) {
     createPortal(
       <CircleButton
         target={target}
-        known={byId.get(circleId(target.handle)) ?? null}
+        known={findCircle(saved, target.handle, target.candidate.ready)}
         list={list}
         overlay={overlay}
       />,

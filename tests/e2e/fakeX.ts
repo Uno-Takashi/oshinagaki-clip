@@ -84,7 +84,7 @@ const page = (
 </script></body></html>`;
 
 /** お品書きの代わりの絵。色はポストごとに変える。 */
-function picture(id: string): string {
+export function picture(id: string): string {
   const hue = [...id].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360;
   const rows = [0, 1, 2]
     .map(

@@ -114,7 +114,7 @@ test("金額を入れると合計が出て、押すとおつりの出ない枚�
     circle({ handle: "tanuki", name: "たぬき", placements: [placement({ number: 5 })] }),
     circle({ handle: "usagi", name: "うさぎ", placements: [placement({ day: 1, amount: 700 })] }),
   ]);
-  const amount = (name: string) => page.getByLabel(`${name}の金額（円）`);
+  const amount = (name: string) => page.getByRole("combobox", { name: `${name}の金額（円）` });
   await amount("ねこやま").fill("1500");
   await expect(page.getByRole("button", { name: "合計 1,500円" })).toBeVisible();
   await amount("くじら").fill("８００");
@@ -135,18 +135,75 @@ test("金額を入れると合計が出て、押すとおつりの出ない枚�
   await page.reload();
   await expect(amount("たぬき")).toHaveValue("500");
   await amount("たぬき").fill("");
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "合計 2,300円" })).toBeVisible();
   expect(await stored()).toHaveLength(4);
+});
+
+test("金額の欄に入ると、よくある金額から選べる。ほかの金額も打てる", async ({
+  openList,
+  stored,
+}) => {
+  const page = await openList([circle()]);
+  const field = page.getByRole("combobox", { name: "ねこやまの金額（円）" });
+  const choices = page.getByRole("option");
+  const saved = () =>
+    stored().then(([c]) => (c as { placements: { amount: number }[] }).placements[0]?.amount);
+  await expect(field).toHaveValue("");
+  await expect(field).toHaveAttribute("placeholder", "0");
+  await expect(choices).toHaveCount(0);
+
+  await field.click();
+  await expect(choices).toHaveText(["500円", "1,000円", "1,500円", "2,000円", "5,000円"]);
+  // 開いた候補は `body` 直下に出るので、ランドマークの外になる。
+  const list = new AxeBuilder({ page }).include("[role=listbox]").disableRules("region");
+  expect((await list.analyze()).violations).toEqual([]);
+  await choices.filter({ hasText: "1,000円" }).click();
+  await expect(field).toHaveValue("1,000");
+  await expect(choices).toHaveCount(0);
+  await expect.poll(saved).toBe(1000);
+
+  // 打ち始めると閉じて、空にするとまた出る。
+  await field.fill("");
+  await expect(choices).toHaveCount(5);
+  await field.fill("1230");
+  await expect(choices).toHaveCount(0);
+  await expect.poll(saved).toBe(1230);
+  // Esc は候補を閉じるだけで、もう一度押しても金額は消えない。
+  await field.click();
+  await expect(choices).toHaveCount(5);
+  await page.keyboard.press("Escape");
+  await expect(choices).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveValue("1230");
+
+  // キーボードだけでも選べる。
+  await page.getByRole("button", { name: "ねこやまを編集" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(choices).toHaveCount(5);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveValue("1,000");
+  await expect.poll(saved).toBe(1000);
 });
 
 test("お品書きを見ながら金額を入れられる", async ({ openList }) => {
   const page = await openList(SAMPLES);
   await page.getByRole("button", { name: "ねこやま🐾のお品書きを見る" }).click();
-  const field = page.getByRole("dialog").getByLabel("ねこやま🐾の金額（円）");
+  const field = page.getByRole("dialog").getByRole("combobox");
   await expect(field).toHaveValue("1,500");
-  await field.fill("2000");
+  await field.click();
+  await page.getByRole("option", { name: "2,000円" }).click();
+  await expect(field).toHaveValue("2,000");
+  // 1 回目の Esc は候補を閉じるだけ。
+  await field.click();
   await page.keyboard.press("Escape");
-  const inRow = page.getByLabel("ねこやま🐾の金額（円）");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(field).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const inRow = page.getByRole("combobox", { name: "ねこやま🐾の金額（円）" });
   await expect(inRow).toHaveValue("2,000");
 
   // Tab で入ると全部が選ばれているので、そのまま打ち直せる。

@@ -54,7 +54,6 @@ export const de: Messages = {
 
   amount: {
     unit: "Yen",
-    placeholder: "Betrag",
     label: "Betrag (Yen)",
     of: (name) => `Betrag für ${name} (Yen)`,
   },

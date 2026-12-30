@@ -42,7 +42,6 @@ export const ja = {
 
   amount: {
     unit: "円",
-    placeholder: "金額",
     label: "金額（円）",
     of: (name: string) => `${name}の金額（円）`,
   },

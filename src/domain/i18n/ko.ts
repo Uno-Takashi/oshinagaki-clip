@@ -55,7 +55,6 @@ export const ko: Messages = {
 
   amount: {
     unit: "엔",
-    placeholder: "금액",
     label: "금액(엔)",
     of: (name) => `${name}의 금액(엔)`,
   },

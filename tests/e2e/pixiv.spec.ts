@@ -80,7 +80,14 @@ test("プロフィールには、いつも出す", async ({ context, page, store
   await page.getByLabel("ホール").selectOption("西2");
   await page.getByLabel("ブロック").selectOption("あ");
   await page.getByLabel("番号").fill("73");
-  await page.getByLabel("金額").fill("1500");
+  await page.getByRole("combobox", { name: "金額" }).click();
+  const choice = page.getByRole("option", { name: "1,500円" });
+  // ページに差し込むものにも、枠と影が付く。
+  await expect(page.locator("[data-slot=autocomplete-content]")).not.toHaveCSS(
+    "box-shadow",
+    "none",
+  );
+  await choice.click();
   await page.getByRole("button", { name: "追加", exact: true }).click();
   await expect
     .poll(stored)

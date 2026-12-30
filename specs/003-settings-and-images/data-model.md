@@ -5,9 +5,9 @@
 | 項目 | 値 | 初めの値 |
 |---|---|---|
 | `theme` | `system` / `light` / `dark` | `system` |
-| `language` | `auto` / `ja` / `en` | `auto`（ブラウザが日本語なら日本語、ほかは英語） |
+| `language` | `ja` / `en` / `zh-CN` / `ko` / `de` | `ja` |
 
-知らない値は、初めの値として読む。JSON のエクスポートには入れない。
+知らない値は、初めの値として読む。0.0.3 までにあった `language: "auto"` も `ja` になる。JSON のエクスポートには入れない。
 
 ## 画像（IndexedDB の `oshinagaki-clip-images`、版 1）
 

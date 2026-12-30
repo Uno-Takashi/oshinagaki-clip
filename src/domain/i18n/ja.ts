@@ -1,6 +1,7 @@
 import type { Area, Day, Weekday } from "../event";
 import type { Warning } from "../parser";
 
+const number = (value: number) => value.toLocaleString("ja-JP");
 const day = (n: Day) => `${n}日目`;
 const hall = (area: Area, n?: number) => `${area}${n ?? ""}`;
 
@@ -28,7 +29,9 @@ export const ja = {
   aside: (text: string) => `（${text}）`,
   circles: (count: number) => `${count}件`,
   progress: (all: number | string, done: number | string) => `${all}件中 ${done}件まわった`,
-  yen: (amount: number) => `${amount.toLocaleString("ja-JP")}円`,
+  /** 桁を区切った数。金額の欄に出す。 */
+  number,
+  yen: (amount: number) => `${number(amount)}円`,
   total: "合計",
   consigned: "委託",
   menu: "お品書き",
@@ -179,6 +182,5 @@ export const ja = {
     theme: "配色",
     themes: { system: "システムに合わせる", light: "ライト", dark: "ダーク" },
     language: "言語 / Language",
-    auto: "ブラウザに合わせる",
   },
 };

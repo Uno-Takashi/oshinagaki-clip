@@ -123,17 +123,17 @@ export function ListApp({
           )}
           <SettingsMenu settings={settings} onChange={onSettings} />
         </div>
-        <TabsList className="w-full group-data-horizontal/tabs:h-11">
+        <TabsList className="w-full items-stretch group-data-horizontal/tabs:h-auto">
           {CURRENT_EVENT.days.map(({ day: value }) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="flex-col gap-0 leading-tight text-muted-foreground dark:text-muted-foreground"
+              className="h-auto min-h-9 min-w-0 flex-col gap-0 leading-tight text-muted-foreground dark:text-muted-foreground"
             >
               {t.day(value)}
-              <span className="text-xs font-normal">
-                {dateLabel(CURRENT_EVENT, value, t)}{" "}
-                {t.circles(entries.filter((e) => e.placement.day === value).length)}
+              <span className="flex flex-wrap justify-center gap-x-1 text-xs font-normal">
+                <span>{dateLabel(CURRENT_EVENT, value, t)}</span>{" "}
+                <span>{t.circles(entries.filter((e) => e.placement.day === value).length)}</span>
               </span>
             </TabsTrigger>
           ))}

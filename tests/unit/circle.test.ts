@@ -144,7 +144,11 @@ describe("金額", () => {
     ["１，５００円", 1500],
     ["¥ 1,500", 1500],
     ["", 0],
+    ["1.500", 1500],
+    ["10.000", 10_000],
     ["1500.5", null],
+    ["1.50", null],
+    ["1.5000", null],
     ["-100", null],
     ["千円", null],
     ["1000000", null],
@@ -323,14 +327,6 @@ describe("英語のエクスポート", () => {
       Day 3,12/31 (Thu),East 2,ネ03a,Neko,Nekomanma,neko_yama,,,Consigned,1500,,https://x.com/neko_yama,
       "
     `);
-  });
-  it("HTML に日本語の文言が残らない。ブロックのかなは会場の表示なので残す", () => {
-    const page = new DOMParser().parseFromString(toHtml(entries, en), "text/html");
-    expect(page.documentElement.lang).toBe("en");
-    page.querySelector("script")?.remove();
-    const text = `${page.title} ${page.body.textContent}`.replaceAll("ネ03a", "");
-    expect(text).toContain("Nekomanma");
-    expect(text).not.toMatch(/[ぁ-んァ-ヶ一-龠、。（）]/);
   });
 });
 

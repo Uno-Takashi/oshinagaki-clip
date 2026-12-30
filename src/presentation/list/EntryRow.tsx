@@ -59,7 +59,11 @@ export function EntryRow({
       />
       <div className="flex min-w-0 flex-col gap-1">
         <p className="flex items-center gap-2">
-          <span className="text-xl leading-7 font-bold tracking-wide tabular-nums group-data-[done=true]/row:text-muted-foreground group-data-[done=true]/row:line-through">
+          {/* かなの形を、どの言語の画面でも会場の表示に合わせる。 */}
+          <span
+            lang="ja"
+            className="text-xl leading-7 font-bold tracking-wide tabular-nums group-data-[done=true]/row:text-muted-foreground group-data-[done=true]/row:line-through"
+          >
             {boothLabel(placement)}
           </span>
           {consigned && <Badge variant="secondary">{t.consigned}</Badge>}

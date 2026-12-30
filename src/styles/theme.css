@@ -54,6 +54,25 @@
   --ring: oklch(0.73 0.15 36);
 }
 
+/* 漢字の形は言語で違う。中国語と韓国語は、OS の画面の文字より先に、その言語のフォントを使う。 */
+@layer base {
+  [lang] {
+    @apply font-sans;
+  }
+  [lang|="zh"] {
+    font-family:
+      "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC",
+      system-ui, sans-serif;
+  }
+  [lang|="ko"] {
+    font-family:
+      "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui,
+      sans-serif;
+    /* 単語の途中で折り返さない。 */
+    word-break: keep-all;
+  }
+}
+
 @theme inline {
   --font-sans:
     system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP",

@@ -1,0 +1,8 @@
+{
+  "name": { "message": "Oshinagaki Clip" },
+  "shortName": { "message": "Oshinagaki Clip" },
+  "description": {
+    "message": "Liest Comiket-Stände (Tag, Halle, Platz) aus Namen auf X und pixiv und erstellt mit einem Klick deine Circle-Liste."
+  },
+  "openList": { "message": "Liste öffnen" }
+}

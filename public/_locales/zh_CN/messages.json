@@ -1,0 +1,8 @@
+{
+  "name": { "message": "Oshinagaki Clip" },
+  "shortName": { "message": "Oshinagaki Clip" },
+  "description": {
+    "message": "从 X 和 pixiv 的名称中读取 Comiket 摊位信息（日期、展馆、摊位），一键生成你的社团列表。"
+  },
+  "openList": { "message": "打开列表" }
+}

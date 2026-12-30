@@ -4,6 +4,11 @@
 
 @layer base {
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground;
   }
+}
+
+/* Chrome は拡張機能のページの `body` に、独自のフォントを当てる。レイヤの中だと負けるので、外に書いて `[lang]` のものを通す。 */
+body {
+  font-family: inherit;
 }

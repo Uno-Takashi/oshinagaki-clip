@@ -124,7 +124,7 @@ function row(
         `<a href="${escape(postUrl(circle.handle, m.postId))}">${t.menu}${circle.menus.length > 1 ? ` ${i + 1}` : ""}</a>`,
     ),
   ];
-  return `<li><label><input type="checkbox" data-mark="${escape(key)}"${placement.done ? " checked" : ""}><span><b>${escape(space)}</b>${circle.starred ? "★" : ""}${escape(circle.name)}${circleName}${placement.consigned ? t.aside(t.consigned) : ""}</span></label>
+  return `<li><label><input type="checkbox" data-mark="${escape(key)}"${placement.done ? " checked" : ""}><span><b lang="ja">${escape(space)}</b>${circle.starred ? "★" : ""}${escape(circle.name)}${circleName}${placement.consigned ? t.aside(t.consigned) : ""}</span></label>
 <div class="more">${placement.amount > 0 ? `<p><strong>${t.yen(placement.amount)}</strong></p>` : ""}${circle.memo && `<p>${escape(circle.memo)}</p>`}<p class="muted">${links.join(" ・ ")}</p></div>${pictures(circle, t, embedded)}</li>`;
 }
 

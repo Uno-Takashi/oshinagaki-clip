@@ -19,7 +19,7 @@
 ## 変わるところ
 
 ```
-src/domain/i18n/                  ja.ts（形の元）· en.ts · index.ts（言語の選び方）
+src/domain/i18n/                  ja.ts（形の元）· en.ts · zh-CN.ts · ko.ts · de.ts · index.ts（一覧）
 src/domain/settings.ts            設定の値と検証
 src/application/imageSync.ts      足りない画像を取り、要らない画像を消す
 src/infrastructure/IndexedDbImageRepository.ts、imageFiles.ts、ChromeSettingsRepository.ts

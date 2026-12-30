@@ -1,8 +1,14 @@
 export const MAX_AMOUNT = 999_999;
 
-/** 入力された金額を読む。空は 0（まだ入れていない）、数でなければ `null`。 */
+/**
+ * 入力された金額を読む。空は 0（まだ入れていない）、数でなければ `null`。
+ * 円に小数は無いので、ドイツ語の「1.500」のように 3 桁ごとに打たれた点は、桁の区切りとして読む。
+ */
 export function parseAmount(text: string): number | null {
-  const digits = text.normalize("NFKC").replace(/[\s,円¥\\]/g, "");
+  const digits = text
+    .normalize("NFKC")
+    .replace(/[\s,円¥\\]/g, "")
+    .replace(/^\d{1,3}(\.\d{3})+$/, (grouped) => grouped.replaceAll(".", ""));
   if (digits === "") return 0;
   return /^\d{1,6}$/.test(digits) ? Number(digits) : null;
 }

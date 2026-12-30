@@ -2,7 +2,7 @@ import type { Preview } from "@storybook/react-vite";
 import { useLayoutEffect } from "react";
 
 import { MessagesContext } from "../src/components/useMessages";
-import { messagesFor } from "../src/domain/i18n";
+import { MESSAGES } from "../src/domain/i18n";
 import { type LanguageSetting, LANGUAGES, type ThemeSetting } from "../src/domain/settings";
 import { followTheme } from "../src/styles/theme";
 
@@ -33,7 +33,7 @@ const preview: Preview = {
       const theme = globals["theme"] as ThemeSetting;
       useLayoutEffect(() => followTheme(document.documentElement, theme), [theme]);
       return (
-        <MessagesContext value={messagesFor(globals["language"] as LanguageSetting, "ja")}>
+        <MessagesContext value={MESSAGES[globals["language"] as LanguageSetting]}>
           <Story />
         </MessagesContext>
       );

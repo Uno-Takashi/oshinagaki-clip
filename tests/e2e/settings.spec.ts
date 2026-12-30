@@ -1,15 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 
+import { MESSAGES } from "@/domain/i18n";
+import { LANGUAGES, type LanguageSetting } from "@/domain/settings";
+
 import { circle, placement } from "../support/circles";
+import { leftovers } from "../support/leftovers";
 
 import { expect, test } from "./extension";
 import { serveFakePixiv } from "./fakePixiv";
 import { serveFakeX } from "./fakeX";
-
-const JAPANESE = /[ぁ-んァ-ヶ一-龠、。（）]/;
-/** 日本語が残ってよいもの: ブロックのかなと、言語の選択肢。 */
-const KEPT = /ネ\d\d\w*|ネ(?=\n|$)|日本語|言語/g;
 
 const isDark = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).colorScheme === "dark");
@@ -27,15 +27,11 @@ const textsOf = (root: Locator) =>
     return found.join("\n");
   });
 
-const expectEnglish = async (root: Locator) => {
-  // かなだけの選択肢（ブロック）は、会場の表示と同じなので訳さない。
-  const lines = (await textsOf(root)).replace(KEPT, "").split("\n");
-  expect(lines.filter((line) => JAPANESE.test(line) && !/^\s*[ぁ-んァ-ヶ]\s*$/.test(line))).toEqual(
-    [],
-  );
+const expectTranslated = async (root: Locator, language: LanguageSetting) => {
+  expect(leftovers(language, await textsOf(root))).toEqual([]);
 };
 
-const ENGLISH_CIRCLE = circle({
+const LATIN_CIRCLE = circle({
   name: "Neko",
   circleName: "Nekomanma",
   memo: "New book",
@@ -78,75 +74,118 @@ test("配色を選べて、開き直しても残る。システムに合わせ�
   await expect.poll(() => isDark(page)).toBe(false);
 });
 
-test("英語にすると、リストのどこにも日本語の文言が残らない", async ({ openList }) => {
-  const page = await openList([ENGLISH_CIRCLE]);
-  const body = page.locator("body");
-  await page.getByRole("button", { name: "設定" }).click();
-  await page.getByRole("menuitemradio", { name: "English" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page).toHaveTitle("Oshinagaki Clip");
-  await expectEnglish(body);
-  // 開いたメニューは `body` 直下に出るので、ランドマークの外になる。
-  const menu = new AxeBuilder({ page }).include("[role=menu]").disableRules("region");
-  expect((await menu.analyze()).violations).toEqual([]);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+for (const language of ["en", "zh-CN", "ko", "de"] as const) {
+  const t = MESSAGES[language];
 
-  await expect(page.getByRole("heading", { name: /East Hall 2/ })).toBeVisible();
-  await page.getByRole("button", { name: "Export" }).click();
-  await expectEnglish(body);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Total ¥1,500" }).click();
-  await expectEnglish(body);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Edit Neko" }).click();
-  await page.getByRole("button", { name: "Add another space" }).click();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
-  await expectEnglish(body);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Show the menu of Neko" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expectEnglish(body);
-  await page.keyboard.press("Escape");
-  await page.getByRole("tab", { name: /Day 2/ }).click();
-  await expect(page.getByText("No circles for Day 2 yet")).toBeVisible();
-  await expectEnglish(body);
+  test(`${LANGUAGES[language]}にすると、リストのどこにも日本語の文言が残らず、狭い画面でもはみ出さない`, async ({
+    openList,
+  }) => {
+    const page = await openList([LATIN_CIRCLE]);
+    // サイドパネルの一番狭い幅。
+    await page.setViewportSize({ width: 360, height: 800 });
+    const body = page.locator("body");
+    const check = async () => {
+      await expectTranslated(body, language);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    };
+    const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
 
-  // どちらの言語の書き方でも探せる。
-  await page.getByRole("tab", { name: /Day 3/ }).click();
-  for (const query of ["East 2", "東2"]) {
-    // oxlint-disable-next-line no-await-in-loop
-    await page.getByRole("searchbox").fill(query);
-    // oxlint-disable-next-line no-await-in-loop
-    await expect(page.getByRole("listitem")).toHaveCount(1);
-  }
-});
+    await press("設定");
+    await page.getByRole("menuitemradio", { name: LANGUAGES[language] }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", language);
+    await expect(page).toHaveTitle("Oshinagaki Clip");
+    await check();
+    // 開いたメニューは `body` 直下に出るので、ランドマークの外になる。
+    const menu = new AxeBuilder({ page }).include("[role=menu]").disableRules("region");
+    expect((await menu.analyze()).violations).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-test("言語は、開いている X のボタンにもすぐ届く", async ({ context, page, openList }) => {
-  await serveFakeX(context, {
-    posts: [
-      { id: "1", handle: "neko_yama", name: "Neko@C109 3日目東2ネ03a", text: "hi" },
-      { id: "2", handle: "kujira", name: "Kujira@C109 3日目", text: "hi" },
-    ],
+    await expect(page.getByRole("heading", { name: t.hallHeading("東", 2) })).toBeVisible();
+    await press(t.export.title);
+    await check();
+    await page.keyboard.press("Escape");
+    await press(`${t.total} ${t.yen(1500)}`);
+    await check();
+    await page.keyboard.press("Escape");
+    await press(t.screen.editOf("Neko"));
+    await press(t.form.addPlace);
+    await press(t.save);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await check();
+    await page.keyboard.press("Escape");
+    await press(t.screen.showMenu("Neko"));
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await check();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: t.day(2) }).click();
+    await expect(page.getByText(t.screen.emptyTitle(2))).toBeVisible();
+    await check();
+
+    // どの言語の書き方でも探せる。
+    await page.getByRole("tab", { name: t.day(3) }).click();
+    for (const query of [t.hall("東", 2), "東2", "East 2"]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await page.getByRole("searchbox").fill(query);
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(page.getByRole("listitem")).toHaveCount(1);
+    }
   });
-  await page.goto("https://x.com/home");
-  await expect(page.getByRole("button", { name: /リストに追加/ })).toHaveText([
-    "3日目 東2 ネ03a",
-    "3日目 場所を入れる",
-  ]);
+}
 
-  const list = await openList();
-  await list.getByRole("button", { name: "設定" }).click();
-  await list.getByRole("menuitemradio", { name: "English" }).click();
-  await expect(page.locator("oshinagaki-clip-button").getByRole("button")).toHaveText([
-    "Day 3 East 2 ネ03a",
-    "Day 3: add space",
-  ]);
-  await page.bringToFront();
-  await page.getByRole("button", { name: /enter the space of Kujira/ }).click();
-  const form = page.getByRole("dialog");
-  await expect(form).toBeVisible();
-  await expectEnglish(form);
+test.describe("英語のブラウザ", () => {
+  test.use({ locale: "en-US" });
+
+  test("ブラウザの言語に関わらず、初めは日本語。選択肢は 5 つの言語だけ", async ({ openList }) => {
+    const page = await openList([circle()]);
+    expect(await page.evaluate(() => navigator.language)).toBe("en-US");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await page.getByRole("button", { name: "設定" }).click();
+    await expect(page.getByRole("menuitemradio")).toHaveText([
+      "システムに合わせる",
+      "ライト",
+      "ダーク",
+      ...Object.values(LANGUAGES),
+    ]);
+    await expect(page.getByRole("menuitemradio", { name: "日本語" })).toBeChecked();
+  });
 });
+
+for (const language of ["en", "zh-CN", "ko", "de"] as const) {
+  const t = MESSAGES[language];
+
+  test(`${LANGUAGES[language]}は、開いている X のボタンにもすぐ届く`, async ({
+    context,
+    page,
+    openList,
+  }) => {
+    await serveFakeX(context, {
+      posts: [
+        { id: "1", handle: "neko_yama", name: "Neko@C109 3日目東2ネ03a", text: "hi" },
+        { id: "2", handle: "kujira", name: "Kujira@C109 3日目", text: "hi" },
+      ],
+    });
+    await page.goto("https://x.com/home");
+    const buttons = page.locator("oshinagaki-clip-button").getByRole("button");
+    await expect(buttons).toHaveText(["3日目 東2 ネ03a", "3日目 場所を入れる"]);
+
+    const list = await openList();
+    await list.getByRole("button", { name: "設定" }).click();
+    await list.getByRole("menuitemradio", { name: LANGUAGES[language] }).click();
+    await expect(buttons).toHaveText([
+      `${t.day(3)} ${t.hall("東", 2)} ネ03a`,
+      t.button.fillIn([3]),
+    ]);
+    await page.bringToFront();
+    await buttons.last().click();
+    const form = page.getByRole("dialog");
+    await expect(form).toBeVisible();
+    await expectTranslated(form, language);
+    for (const button of await buttons.all()) {
+      // oxlint-disable-next-line no-await-in-loop
+      const label = (await button.getAttribute("aria-label")) ?? "";
+      expect(leftovers(language, label.replace("ネ03a", ""))).toEqual([]);
+    }
+  });
+}

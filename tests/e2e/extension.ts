@@ -15,11 +15,10 @@ interface Fixtures {
 
 /** 組み上がった拡張機能（dist/）を入れた Chromium。 */
 export const test = base.extend<Fixtures>({
-  // oxlint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+  context: async ({ locale }, use) => {
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
-      locale: "ja-JP",
+      locale: locale ?? "ja-JP",
       viewport: { width: 1100, height: 900 },
       args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
     });

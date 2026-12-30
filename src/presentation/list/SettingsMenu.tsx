@@ -60,7 +60,6 @@ export function SettingsMenu({ settings, onChange }: Props) {
             value={settings.language}
             onValueChange={(language: Settings["language"]) => onChange({ language })}
           >
-            <DropdownMenuRadioItem value="auto">{t.settings.auto}</DropdownMenuRadioItem>
             {LANGUAGE_OPTIONS.map(([language, name]) => (
               <DropdownMenuRadioItem key={language} value={language} lang={language}>
                 {name}

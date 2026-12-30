@@ -1,16 +1,22 @@
 export const THEMES = ["system", "light", "dark"] as const;
 export type ThemeSetting = (typeof THEMES)[number];
 
-/** 選択肢に出す名前は、その言語で書く。`auto` はブラウザに合わせる。 */
-export const LANGUAGES = { ja: "日本語", en: "English" } as const;
-export type LanguageSetting = "auto" | keyof typeof LANGUAGES;
+/** 鍵は `<html lang>` と同じ書き方。選択肢に出す名前は、その言語で書く。 */
+export const LANGUAGES = {
+  ja: "日本語",
+  en: "English",
+  "zh-CN": "简体中文",
+  ko: "한국어",
+  de: "Deutsch",
+} as const;
+export type LanguageSetting = keyof typeof LANGUAGES;
 
 export interface Settings {
   theme: ThemeSetting;
   language: LanguageSetting;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "system", language: "auto" };
+export const DEFAULT_SETTINGS: Settings = { theme: "system", language: "ja" };
 
 /** 保存されていたものを検査する。読めない項目は、初めの値にする。 */
 export function toSettings(value: unknown): Settings {

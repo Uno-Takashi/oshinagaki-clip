@@ -1,8 +1,9 @@
-import { type ComponentProps, useLayoutEffect, useMemo } from "react";
+import { type ComponentProps, useLayoutEffect } from "react";
 
 import { MessagesContext } from "@/components/useMessages";
 import { type SettingsStore, useSettings } from "@/components/useSettings";
-import { messagesFor } from "@/domain/i18n";
+import { MESSAGES } from "@/domain/i18n";
+import { DEFAULT_SETTINGS } from "@/domain/settings";
 import { followTheme } from "@/styles/theme";
 
 import { ListApp } from "./ListApp";
@@ -14,11 +15,8 @@ interface Props extends Omit<ComponentProps<typeof ListApp>, "settings" | "onSet
 /** 設定（配色と言語）を画面全体に当てる。 */
 export function ListRoot({ settings: store, ...props }: Props) {
   const settings = useSettings(store);
-  const theme = settings?.theme ?? "system";
-  const messages = useMemo(
-    () => messagesFor(settings?.language ?? "auto", navigator.language),
-    [settings?.language],
-  );
+  const { theme, language } = settings ?? DEFAULT_SETTINGS;
+  const messages = MESSAGES[language];
 
   useLayoutEffect(() => followTheme(document.documentElement, theme), [theme]);
   useLayoutEffect(() => {

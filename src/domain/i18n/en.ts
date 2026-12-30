@@ -14,6 +14,7 @@ const WEEKDAYS: Record<Weekday, string> = {
   日: "Sun",
 };
 
+const number = (value: number) => value.toLocaleString("en-US");
 const day = (n: Day) => `Day ${n}`;
 const hall = (area: Area, n?: number) => (n ? `${AREAS[area]} ${n}` : AREAS[area]);
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
@@ -39,7 +40,8 @@ export const en: Messages = {
   aside: (text) => ` (${text})`,
   circles: (count) => plural(count, "circle"),
   progress: (all, done) => `${done} of ${all} visited`,
-  yen: (amount) => `¥${amount.toLocaleString("en-US")}`,
+  number,
+  yen: (amount) => `¥${number(amount)}`,
   total: "Total",
   consigned: "Consigned",
   menu: "Menu",
@@ -186,6 +188,5 @@ export const en: Messages = {
     theme: "Theme",
     themes: { system: "Match system", light: "Light", dark: "Dark" },
     language: "言語 / Language",
-    auto: "Match browser",
   },
 };

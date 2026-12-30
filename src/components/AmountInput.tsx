@@ -26,7 +26,7 @@ export function AmountInput({ label, value, onChange }: Props) {
         aria-label={label}
         aria-invalid={text !== null && parseAmount(text) === null}
         placeholder={t.amount.placeholder}
-        value={text ?? (value === 0 ? "" : value.toLocaleString("ja-JP"))}
+        value={text ?? (value === 0 ? "" : t.number(value))}
         onChange={(event) => {
           setText(event.target.value);
           const amount = parseAmount(event.target.value);

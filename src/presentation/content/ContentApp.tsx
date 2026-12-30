@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import type { CircleList } from "@/application/circleList";
@@ -6,7 +6,8 @@ import { type CirclesStore, useCircles } from "@/components/useCircles";
 import { MessagesContext } from "@/components/useMessages";
 import { type SettingsStore, useSettings } from "@/components/useSettings";
 import { findCircle } from "@/domain/circle";
-import { messagesFor } from "@/domain/i18n";
+import { MESSAGES } from "@/domain/i18n";
+import { DEFAULT_SETTINGS } from "@/domain/settings";
 
 import { CircleButton } from "./CircleButton";
 import type { PageStore } from "./dom/pageStore";
@@ -25,10 +26,7 @@ export function ContentApp({ page, circles, settings: store, list, overlay }: Pr
   const { loaded, circles: saved } = useCircles(circles);
 
   const settings = useSettings(store);
-  const messages = useMemo(
-    () => messagesFor(settings?.language ?? "auto", navigator.language),
-    [settings?.language],
-  );
+  const messages = MESSAGES[(settings ?? DEFAULT_SETTINGS).language];
 
   useLayoutEffect(() => {
     for (const root of [overlay, ...targets.map((target) => target.root)]) {

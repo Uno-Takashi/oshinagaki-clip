@@ -51,7 +51,6 @@ export const zhCN: Messages = {
 
   amount: {
     unit: "日元",
-    placeholder: "金额",
     label: "金额（日元）",
     of: (name) => `${name} 的金额（日元）`,
   },

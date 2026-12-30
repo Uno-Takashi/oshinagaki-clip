@@ -1,11 +1,16 @@
 import css from "@/styles/content.css?inline";
 
-/** Shadow DOM の中では `@property` が効かず、Tailwind の変数に初めの値が無いままになる。同じ値を普通の宣言で与える。 */
+/**
+ * Shadow DOM の中では `@property` が効かず、Tailwind の変数に初めの値が無いままになる。同じ値を普通の宣言で与える。
+ * 長さの `0px` は圧縮で `0` になるが、普通の宣言では `calc(1px + 0)` が無効になり、枠と影が消える。単位を戻す。
+ */
 function propertyDefaults(source: string): string {
   const values = [...source.matchAll(/@property\s+(--[\w-]+)\s*\{([^}]*)\}/g)].flatMap(
     ([, name, body]) => {
       const value = /initial-value:\s*([^;]+)/.exec(body ?? "")?.[1];
-      return value === undefined ? [] : [`${name}:${value.trim()}`];
+      if (value === undefined) return [];
+      const isBareZero = value.trim() === "0" && /syntax:\s*"<length>"/.test(body ?? "");
+      return [`${name}:${isBareZero ? "0px" : value.trim()}`];
     },
   );
   return `@layer properties{*,::before,::after,::backdrop{${values.join(";")}}}`;

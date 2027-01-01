@@ -32,7 +32,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
-    "@rspack/cli": "^2.3.7",
+    "@rspack/cli": "^2.4.0",
     "@rspack/core": "^2.3.7",
     "@storybook/addon-docs": "^11.1.2",
     "@storybook/react-vite": "^11.1.2",
